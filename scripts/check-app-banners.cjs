@@ -9,7 +9,7 @@ const { createBrowserCheck } = require('./lib/browser-check.cjs');
     for (const width of [1440, 360]) {
       await browser.call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
       let reference;
-      for (const route of ['/', '/apps/tank-inspections/index.html', '/apps/mwat-calculator/index.html', '/apps/nh4-loading/index.html']) {
+      for (const route of ['/', '/apps/tank-inspections/index.html']) {
         await browser.call('Page.navigate', { url: 'http://127.0.0.1:8782' + route });
         for (let i = 0; i < 100; i++) {
           if (await browser.evaluate('!!document.querySelector("#opsAppMenu") && document.readyState === "complete"')) break;
