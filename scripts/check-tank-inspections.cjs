@@ -29,6 +29,7 @@ async function until(browser, condition) {
   try {
     const first = await launchBrowser();
     browsers.push(first);
+    await first.call('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
     await first.call('Page.navigate', { url: base + '/tank-inspections/' });
     await until(first, 'document.querySelector("summary")?.textContent === "0 saved photos"');
     await first.evaluate(`date.value='2026-11-30'; date.onchange();`);
@@ -42,8 +43,15 @@ async function until(browser, condition) {
       const picker = document.querySelector('input[type=file]');
       picker.files = data.files;
       picker.dispatchEvent(new Event('change'));
+      if (!document.querySelector('#uploadDialog:modal') || progress.hidden || !done.hidden ||
+          !detail.textContent.includes('Photo 1 of 2') || dialog.getBoundingClientRect().right > innerWidth) {
+        throw Error('Upload progress was not visible within the mobile viewport');
+      }
     })()`);
     await until(first, 'document.querySelector("summary").textContent === "2 saved photos"');
+    assert.equal(await first.evaluate('title.textContent'), 'Upload complete');
+    await first.evaluate('done.click()');
+    assert.equal(await first.evaluate('dialog.open'), false);
     const other = await launchBrowser();
     browsers.push(other);
     await other.call('Page.navigate', { url: base + '/tank-inspections/' });

@@ -4,6 +4,12 @@ const date = document.querySelector('#date');
 const saved = document.querySelector('#saved');
 const download = document.querySelector('#download');
 const statusLine = document.querySelector('#status');
+const dialog = document.querySelector('#uploadDialog');
+const title = dialog.querySelector('h2');
+const detail = dialog.querySelector('#uploadDetail');
+const progress = dialog.querySelector('progress');
+const done = dialog.querySelector('button');
+dialog.addEventListener('cancel', event => { if (done.hidden) event.preventDefault(); });
 const api = '/api/tank-inspections';
 const cards = {};
 let busy = false;
@@ -112,22 +118,58 @@ async function deleteSelected(tank) {
   finally { lockControls(false); await refresh(); }
 }
 
+function sendPhoto(url, photo) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.responseType = 'json';
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable && event.total) progress.value = 100 * event.loaded / event.total;
+    };
+    xhr.upload.onload = () => {
+      progress.value = 100;
+      detail.textContent += '\nSaving on server…';
+    };
+    xhr.onload = () => {
+      if (xhr.status === 201 && xhr.response?.filename) resolve();
+      else reject(new Error(xhr.response?.error || 'The server could not confirm the upload.'));
+    };
+    xhr.onerror = xhr.onabort = () => reject(new Error('Connection interrupted. Check the saved photo list.'));
+    xhr.send(photo);
+  });
+}
+
 async function upload(tank, picker) {
   const photos = Array.from(picker.files);
   if (busy || !photos.length || !date.value) return;
   const selected = date.value;
   lockControls(true);
+  title.textContent = 'Uploading photos';
+  dialog.querySelector('#uploadDestination').textContent = tanks[tank] + ' · ' + selected;
+  dialog.querySelector('#uploadResult').textContent = '';
+  detail.textContent = '';
+  progress.hidden = false;
+  done.hidden = true;
+  progress.value = 0;
+  dialog.showModal();
   const failures = [];
   for (const [index, photo] of photos.entries()) {
-    statusLine.textContent = 'Uploading ' + (index + 1) + ' of ' + photos.length + ' to ' + tanks[tank] + '…';
+    detail.textContent = 'Photo ' + (index + 1) + ' of ' + photos.length + ' · ' + photo.name;
+    progress.value = 0;
     try {
       if (photo.size > 32 * 1024 * 1024) throw new Error('Exceeds 32 MB.');
-      await request(api + '/' + selected + '/' + tank + '?name=' + encodeURIComponent(photo.name),
-        { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: photo });
+      await sendPhoto(api + '/' + selected + '/' + tank + '?name=' + encodeURIComponent(photo.name), photo);
     } catch (err) { failures.push(photo.name + ' — ' + err.message); }
   }
   picker.value = '';
   statusLine.textContent = ['Saved ' + (photos.length - failures.length) + ' of ' + photos.length + ' to ' + tanks[tank] + '.', ...failures].join('\n');
+  title.textContent = failures.length ? 'Upload issues' : 'Upload complete';
+  detail.textContent = statusLine.textContent.split('\n')[0];
+  dialog.querySelector('#uploadResult').textContent = failures.join('\n');
+  progress.hidden = true;
+  done.hidden = false;
+  done.focus();
   lockControls(false);
   await refresh();
 }

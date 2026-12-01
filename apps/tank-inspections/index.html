@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Storage Tank Inspection Photos | Northglenn</title>
   <link rel="icon" href="/assets/logos/favicon.png">
-  <link rel="stylesheet" href="/apps/tank-inspections/style.css?v=2">
-  <script src="/apps/tank-inspections/app.js?v=2" defer></script>
+  <link rel="stylesheet" href="/apps/tank-inspections/style.css?v=3">
+  <script src="/apps/tank-inspections/app.js?v=3" defer></script>
 </head>
 <body>
   <header><a href="/"><img src="/assets/logos/northglenn-horizontal.png" alt="City of Northglenn"></a><a href="/">Operations Home</a></header>
@@ -22,5 +22,13 @@
     <p class="note">JPEG, PNG, WebP, HEIC or HEIF · 32 MB per photo</p>
     <p id="status" role="status" aria-live="polite"></p>
   </main>
+  <dialog id="uploadDialog" aria-labelledby="uploadTitle">
+    <h2 id="uploadTitle" tabindex="-1" autofocus>Uploading photos</h2>
+    <p id="uploadDestination"></p>
+    <p id="uploadDetail" role="status"></p>
+    <progress id="uploadProgress" max="100" value="0" aria-label="Current photo upload progress"></progress>
+    <p id="uploadResult"></p>
+    <form method="dialog"><button id="uploadDone" hidden>Done</button></form>
+  </dialog>
 </body>
 </html>
