@@ -3,7 +3,7 @@
   // Keep one catalog for navigation and Operations Home. All pages use local assets.
   const categories=[['operations','Daily Operations'],['water','Water Treatment'],['wastewater','Wastewater Treatment'],['training','Training & Certification']].map(([id,label])=>({id,label}));
   const applications=[
-    {id:'tank-inspections',category:'operations',name:'Storage Tank Inspection Photos',description:'Upload tank photos by inspection date and download the complete inspection.',icon:'box',path:'/tank-inspections/'},
+    {id:'tank-inspections',category:'operations',name:'Storage Tank Inspection Photos',description:'Upload tank photos by inspection date and download the complete inspection.',icon:'waterTower',path:'/tank-inspections/'},
     {id:'rounds',category:'operations',status:'Under Construction',name:'Plant Rounds',description:'Record AM and PM checks, compare readings, and share daily handoff notes.',icon:'board',path:'/plant-rounds/'},
     {id:'equipment',category:'operations',name:'Equipment Status Board',description:'Check equipment availability and share operating notes.',icon:'board',path:'/live-operations-dashboard/'},
     {id:'project-board',category:'operations',status:'Under Construction',name:'Project Board',description:'Track personal projects by stage and plant location.',icon:'board',path:'/project-board/'},

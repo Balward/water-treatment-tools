@@ -14,6 +14,7 @@ if(location.protocol==='https:'){
 }
 const svg = paths => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
 const icons = {
+  waterTower:svg('<path d="M4 6.5 12 2l8 4.5H4Zm1 0v4c0 2 3 3.5 7 3.5s7-1.5 7-3.5v-4M8.5 13.5 7 22m8.5-8.5L17 22M8 18h8"/>'),
   home:svg('<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>'),
   board:svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12M13 13h4M13 17h4M5 6h1M9 6h1"/>'),
   box:svg('<path d="m12 3 9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8M7.5 5.5l9 5"/>'),
