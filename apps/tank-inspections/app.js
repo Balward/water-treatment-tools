@@ -20,13 +20,27 @@ async function request(url, options) {
 
 for (const [tank, name] of Object.entries(tanks)) {
   const card = document.createElement('article');
-  card.innerHTML = '<h2></h2><button type="button">Add photos</button><input hidden type="file" accept=".jpeg,.jpg,.png,.webp,.heic,.heif" multiple><details><summary></summary><ul></ul></details>';
+  card.innerHTML = '<h2></h2><button type="button">Add photos</button><input hidden type="file" accept=".jpeg,.jpg,.png,.webp,.heic,.heif" multiple><details><summary></summary><fieldset hidden><label><input type="checkbox" class="all"> Select all</label><ul></ul><button class="remove" disabled>Delete selected</button></fieldset></details>';
   card.querySelector('h2').textContent = name;
   const picker = card.querySelector('input');
   const button = card.querySelector('button');
   button.setAttribute('aria-label', 'Add photos to ' + name);
   button.onclick = () => picker.click();
   picker.onchange = () => upload(tank, picker);
+  const all = card.querySelector('.all');
+  const remove = card.querySelector('.remove');
+  card.querySelector('fieldset').setAttribute('aria-label', name + ' photo selection');
+  card.onchange = event => {
+    if (event.target.type !== 'checkbox') return;
+    const boxes = [...card.querySelectorAll('li input')];
+    if (event.target === all) boxes.forEach(box => { box.checked = all.checked; });
+    const count = boxes.filter(box => box.checked).length;
+    all.checked = count === boxes.length && count > 0;
+    all.indeterminate = count > 0 && count < boxes.length;
+    remove.disabled = !count;
+    remove.textContent = count ? 'Delete selected (' + count + ')' : 'Delete selected';
+  };
+  remove.onclick = () => deleteSelected(tank);
   cards[tank] = card;
   document.querySelector('#tanks').append(card);
 }
@@ -39,6 +53,10 @@ async function refresh() {
     card.querySelector('button').disabled = busy || !selected;
     card.querySelector('summary').textContent = selected ? 'Loading photos…' : 'Choose a date';
     card.querySelector('ul').replaceChildren();
+    card.querySelector('fieldset').hidden = true;
+    card.querySelector('.all').checked = card.querySelector('.all').indeterminate = false;
+    card.querySelector('.remove').disabled = true;
+    card.querySelector('.remove').textContent = 'Delete selected';
   }
   if (!selected) return;
   try {
@@ -48,10 +66,16 @@ async function refresh() {
     saved.value = dates.includes(selected) ? selected : '';
     for (const [tank, names] of Object.entries(files)) {
       const card = cards[tank];
+      card.querySelector('fieldset').hidden = !names.length;
       card.querySelector('summary').textContent = names.length + (names.length === 1 ? ' saved photo' : ' saved photos');
       for (const name of names) {
         const li = document.createElement('li');
-        li.textContent = name;
+        const label = document.createElement('label');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.value = name;
+        label.append(box, name);
+        li.append(label);
         card.querySelector('ul').append(li);
       }
     }
@@ -63,13 +87,36 @@ async function refresh() {
   }
 }
 
+function lockControls(locked) {
+  busy = date.disabled = saved.disabled = locked;
+  download.disabled = true;
+  for (const card of Object.values(cards)) {
+    card.querySelector('button').disabled = locked;
+    card.querySelector('fieldset').disabled = locked;
+  }
+}
+
+async function deleteSelected(tank) {
+  const selected = date.value;
+  const names = [...cards[tank].querySelectorAll('li input:checked')].map(box => box.value);
+  if (busy || !names.length) return;
+  const count = names.length + (names.length === 1 ? ' photo' : ' photos');
+  if (!confirm('Permanently delete ' + count + ' from ' + tanks[tank] + ' for ' + selected + '?')) return;
+  lockControls(true);
+  try {
+    const result = await request(api + '/' + selected + '/' + tank, {
+      method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ names })
+    });
+    statusLine.textContent = 'Deleted ' + result.deleted + ' of ' + count + ' from ' + tanks[tank] + ' for ' + selected + '.';
+  } catch (err) { statusLine.textContent = err.message; }
+  finally { lockControls(false); await refresh(); }
+}
+
 async function upload(tank, picker) {
   const photos = Array.from(picker.files);
   if (busy || !photos.length || !date.value) return;
   const selected = date.value;
-  busy = true;
-  date.disabled = saved.disabled = download.disabled = true;
-  for (const card of Object.values(cards)) card.querySelector('button').disabled = true;
+  lockControls(true);
   const failures = [];
   for (const [index, photo] of photos.entries()) {
     statusLine.textContent = 'Uploading ' + (index + 1) + ' of ' + photos.length + ' to ' + tanks[tank] + '…';
@@ -81,7 +128,7 @@ async function upload(tank, picker) {
   }
   picker.value = '';
   statusLine.textContent = ['Saved ' + (photos.length - failures.length) + ' of ' + photos.length + ' to ' + tanks[tank] + '.', ...failures].join('\n');
-  busy = date.disabled = saved.disabled = false;
+  lockControls(false);
   await refresh();
 }
 

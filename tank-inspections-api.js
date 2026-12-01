@@ -45,9 +45,35 @@ module.exports = function register(app, root = path.join(__dirname, 'data', 'tan
 
   api.get('/', route(async (req, res) => {
     const dates = (await entries(root)).filter(entry => entry.isDirectory() && datePattern.test(entry.name));
-    res.json(dates.map(entry => entry.name).sort().reverse());
+    const populated = [];
+    for (const { name } of dates) {
+      for (const tank of tanks) {
+        if ((await entries(path.join(root, name, tank))).some(entry => entry.isFile() && !entry.name.startsWith('.'))) {
+          populated.push(name);
+          break;
+        }
+      }
+    }
+    res.json(populated.sort().reverse());
   }));
   api.get('/:date', route(async (req, res) => res.json(await list(req.params.date))));
+  api.delete('/:date/:tank', express.json({ limit: '1mb' }), route(async (req, res) => {
+    const { date, tank } = req.params;
+    const names = req.body?.names;
+    if (!tanks.includes(tank) || !Array.isArray(names) || !names.length ||
+        names.some(name => typeof name !== 'string' || !name || name.startsWith('.') || /[/\\:\x00]/.test(name))) {
+      return res.status(400).json({ error: 'Choose photos from one tank.' });
+    }
+    const dir = path.join(root, date, tank);
+    const existing = new Set((await entries(dir)).filter(entry => entry.isFile()).map(entry => entry.name));
+    let deleted = 0;
+    for (const name of new Set(names)) {
+      if (!existing.has(name)) continue;
+      try { await fs.unlink(path.join(dir, name)); deleted++; }
+      catch (err) { if (err.code !== 'ENOENT') throw err; }
+    }
+    res.json({ deleted });
+  }));
   api.post('/:date/:tank', express.raw({ type: 'application/octet-stream', limit: '32mb', inflate: false }), route(async (req, res) => {
     const { date, tank } = req.params;
     const name = req.query.name;

@@ -61,7 +61,31 @@ async function until(browser, condition) {
       assert.deepEqual(execFileSync('tar', ['-xOf', zip, folder + '/HZ/' + name]), photo);
     }
     assert.equal((await fetch(base + '/api/tank-inspections/2026-11-31')).status, 400);
-    console.log('Verified two browser sessions, duplicate filenames, archive folders and original photo bytes.');
+    const day = base + '/api/tank-inspections/2026-11-30';
+    const upload = { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: photo };
+    assert.equal((await fetch(day + '/NLZ?name=inspection.png', upload)).status, 201);
+    const otherDate = base + '/api/tank-inspections/2026-11-29';
+    assert.equal((await fetch(otherDate + '/HZ?name=inspection.png', upload)).status, 201);
+    const invalid = await fetch(day + '/HZ', { method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ names: ['inspection.png', '../NLZ/inspection.png'] }) });
+    assert.equal(invalid.status, 400);
+    await other.evaluate(`document.querySelector('details').open = true;
+      document.querySelector('.all').click(); window.confirm = () => false;
+      document.querySelector('.remove').click()`);
+    assert.equal((await (await fetch(day)).json()).HZ.length, 2);
+    await other.evaluate(`window.confirm = msg => msg.includes('2 photos') && msg.includes('High Zone Tank') && msg.includes('2026-11-30');
+      document.querySelector('.remove').click()`);
+    await until(other, 'document.querySelector("summary").textContent === "0 saved photos"');
+    assert.deepEqual((await (await fetch(day)).json()).NLZ, ['inspection.png']);
+    assert.deepEqual((await (await fetch(otherDate)).json()).HZ, ['inspection.png']);
+    const remaining = await fetch(day + '/download');
+    await fs.writeFile(zip, Buffer.from(await remaining.arrayBuffer()));
+    const updated = execFileSync('tar', ['-tf', zip], { encoding: 'utf8' });
+    assert.ok(!updated.includes('/HZ/inspection') && updated.includes('/NLZ/inspection.png'));
+    await other.evaluate(`cards.NLZ.querySelector('details').open = true;
+      cards.NLZ.querySelector('li input').click(); window.confirm = () => true; cards.NLZ.querySelector('.remove').click()`);
+    await until(other, 'document.querySelector("#download").disabled && !Array.from(saved.options).some(option => option.value === "2026-11-30")');
+    console.log('Verified uploads, downloads, cancellation, scoped bulk deletion, and removal of empty inspection dates.');
   } finally {
     for (const browser of browsers) await browser.close();
     server.close();
