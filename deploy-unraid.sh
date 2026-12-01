@@ -74,6 +74,8 @@ healthy() {
           && curl --fail --silent http://127.0.0.1:6767/apps/dashboard/dashboard.js >/dev/null \
           && curl --fail --silent http://127.0.0.1:6767/shared/operations/navigation.js >/dev/null \
           && curl --fail --silent http://127.0.0.1:6767/api/chemical-ledger >/dev/null \
+          && curl --fail --silent http://127.0.0.1:6767/tank-inspections/ | grep -q 'Download ZIP' \
+          && curl --fail --silent http://127.0.0.1:6767/api/tank-inspections >/dev/null \
           && curl --fail --silent http://127.0.0.1:6767/plant-flow/ | grep -q 'operations.js' \
           && curl --fail --silent http://127.0.0.1:6767/plant-flow/operations.js >/dev/null \
           && curl --fail --silent http://127.0.0.1:6767/plant-flow/operations.css >/dev/null \

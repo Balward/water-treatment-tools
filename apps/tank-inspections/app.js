@@ -1,0 +1,93 @@
+'use strict';
+const tanks = { HZ: 'High Zone Tank', NLZ: 'North Low Zone Tank', WLZ: 'West Low Zone Tank', ELZ: 'East Low Zone Tank' };
+const date = document.querySelector('#date');
+const saved = document.querySelector('#saved');
+const download = document.querySelector('#download');
+const statusLine = document.querySelector('#status');
+const api = '/api/tank-inspections';
+const cards = {};
+let busy = false;
+let revision = 0;
+
+async function request(url, options) {
+  const response = await fetch(url, options);
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error || 'The server could not complete the request.');
+  }
+  return response.json();
+}
+
+for (const [tank, name] of Object.entries(tanks)) {
+  const card = document.createElement('article');
+  card.innerHTML = '<h2></h2><button type="button">Add photos</button><input hidden type="file" accept=".jpeg,.jpg,.png,.webp,.heic,.heif" multiple><details><summary></summary><ul></ul></details>';
+  card.querySelector('h2').textContent = name;
+  const picker = card.querySelector('input');
+  const button = card.querySelector('button');
+  button.setAttribute('aria-label', 'Add photos to ' + name);
+  button.onclick = () => picker.click();
+  picker.onchange = () => upload(tank, picker);
+  cards[tank] = card;
+  document.querySelector('#tanks').append(card);
+}
+
+async function refresh() {
+  const version = ++revision;
+  const selected = date.value;
+  download.disabled = true;
+  for (const card of Object.values(cards)) {
+    card.querySelector('button').disabled = busy || !selected;
+    card.querySelector('summary').textContent = selected ? 'Loading photos…' : 'Choose a date';
+    card.querySelector('ul').replaceChildren();
+  }
+  if (!selected) return;
+  try {
+    const [dates, files] = await Promise.all([request(api), request(api + '/' + selected)]);
+    if (version !== revision) return;
+    saved.replaceChildren(new Option('Choose a saved date', ''), ...dates.map(d => new Option(d, d)));
+    saved.value = dates.includes(selected) ? selected : '';
+    for (const [tank, names] of Object.entries(files)) {
+      const card = cards[tank];
+      card.querySelector('summary').textContent = names.length + (names.length === 1 ? ' saved photo' : ' saved photos');
+      for (const name of names) {
+        const li = document.createElement('li');
+        li.textContent = name;
+        card.querySelector('ul').append(li);
+      }
+    }
+    download.disabled = busy || !Object.values(files).some(names => names.length);
+  } catch (err) {
+    if (version !== revision) return;
+    for (const card of Object.values(cards)) card.querySelector('summary').textContent = 'Photo list unavailable';
+    statusLine.textContent += '\n' + err.message;
+  }
+}
+
+async function upload(tank, picker) {
+  const photos = Array.from(picker.files);
+  if (busy || !photos.length || !date.value) return;
+  const selected = date.value;
+  busy = true;
+  date.disabled = saved.disabled = download.disabled = true;
+  for (const card of Object.values(cards)) card.querySelector('button').disabled = true;
+  const failures = [];
+  for (const [index, photo] of photos.entries()) {
+    statusLine.textContent = 'Uploading ' + (index + 1) + ' of ' + photos.length + ' to ' + tanks[tank] + '…';
+    try {
+      if (photo.size > 32 * 1024 * 1024) throw new Error('Exceeds 32 MB.');
+      await request(api + '/' + selected + '/' + tank + '?name=' + encodeURIComponent(photo.name),
+        { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: photo });
+    } catch (err) { failures.push(photo.name + ' — ' + err.message); }
+  }
+  picker.value = '';
+  statusLine.textContent = ['Saved ' + (photos.length - failures.length) + ' of ' + photos.length + ' to ' + tanks[tank] + '.', ...failures].join('\n');
+  busy = date.disabled = saved.disabled = false;
+  await refresh();
+}
+
+date.onchange = () => { statusLine.textContent = ''; refresh(); };
+saved.onchange = () => { if (saved.value) { date.value = saved.value; date.onchange(); } };
+download.onclick = () => location.assign(api + '/' + date.value + '/download');
+const today = new Date();
+date.value = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+refresh();
