@@ -1,8 +1,6 @@
 @font-face{font-family:Inter;src:url('/shared/operations/Inter-VariableFont_opsz,wght.ttf')}
 *{box-sizing:border-box}
 body{margin:0;background:#f3f6f8;color:#17394c;font:1rem/1.5 Inter,Arial,sans-serif}
-header{background:white;border-bottom:1px solid #ccd9e0;padding:16px max(5vw,20px);display:flex;align-items:center;justify-content:space-between;gap:16px}
-header img{display:block;width:min(40vw,200px)}
 a{color:#145b76}
 main{max-width:1000px;margin:auto;padding:clamp(20px,5vw,48px) 20px}
 h1{font-size:clamp(1.8rem,4vw,2.7rem);letter-spacing:-.04em;margin:0;line-height:1.12}
@@ -31,4 +29,4 @@ fieldset label{display:flex;align-items:center;gap:.6rem;min-height:36px;cursor:
 fieldset input{min-height:0;width:18px;height:18px;flex:none}
 fieldset ul{list-style:none;padding:0;margin:8px 0 14px;border-top:1px solid #cad7de}
 .remove:enabled{background:white;color:#9b3029;border-color:#9b3029}
-@media(max-width:560px){.toolbar>*{width:100%}header{padding:12px 16px}}
+@media(max-width:560px){.toolbar>*{width:100%}}
