@@ -202,6 +202,9 @@ function createApp({ dataDir = process.env.DATA_DIR || path.join(__dirname, 'dat
       }
       const orderList = () => {const next=chemicalOrders.reconcile(state);if(next!==state)persist(next);return {items:state.orderList || [],revision:state.orderListRevision || 0,orders:state.orderHistory || []};};
       if (route === '/api/order-list' && req.method === 'GET') return json(200, orderList());
+      function manualPurchase(item,body) {
+        return {id:randomUUID(),item:structuredClone(item),source:'manual',quantity:body.quantity,orderUnit:body.orderUnit.trim(),notes:body.notes.trim(),addedAt:new Date().toISOString(),inventoryId:null,inventoryDate:null,operator:null,worksheet:worksheets.find(worksheet => worksheet.sourceSheet === item.sourceSheet)?.id || null,onHand:null};
+      }
       const appendOrderMatch = route.match(/^\/api\/order-history\/([a-f0-9-]+)\/items$/);
       if (req.method === 'POST' && (route === '/api/order-list/manual' || appendOrderMatch)) {
         let origin;
@@ -218,7 +221,7 @@ function createApp({ dataDir = process.env.DATA_DIR || path.join(__dirname, 'dat
         if ((order && body.quantity === null) || (body.quantity !== null && (typeof body.quantity !== 'number' || !Number.isFinite(body.quantity) || body.quantity <= 0 || body.quantity > 1000000))) fail(400,order ? 'Enter the quantity purchased (greater than zero).' : 'Enter a positive quantity or leave it blank.');
         if (typeof body.orderUnit !== 'string' || !body.orderUnit.trim() || body.orderUnit.trim().length > 80) fail(400,'Enter the purchasing unit (up to 80 characters).');
         if (typeof body.notes !== 'string' || body.notes.length > 1000) fail(400,'Notes must be up to 1,000 characters.');
-        const entry = {id:randomUUID(),item:structuredClone(item),source:'manual',quantity:body.quantity,orderUnit:body.orderUnit.trim(),notes:body.notes.trim(),addedAt:new Date().toISOString(),inventoryId:null,inventoryDate:null,operator:null,worksheet:worksheets.find(worksheet => worksheet.sourceSheet === item.sourceSheet)?.id || null,onHand:null};
+        const entry = manualPurchase(item,body);
         if (order) {
           const updated = {...order,items:[...order.items,entry],updatedAt:new Date().toISOString()};
           persist({...state,orderHistory:current.orders.map(old => old.id === updated.id ? updated : old),orderListRevision:current.revision + 1});
@@ -226,14 +229,47 @@ function createApp({ dataDir = process.env.DATA_DIR || path.join(__dirname, 'dat
         return json(201,orderList());
       }
       const orderHistoryMatch = route.match(/^\/api\/order-history\/([a-f0-9-]+)$/);
-      if (orderHistoryMatch && req.method === 'DELETE') {
+      if (orderHistoryMatch && ['PATCH','DELETE'].includes(req.method)) {
         let origin;
-        try { origin = new URL(req.headers.origin); } catch { fail(403,'Delete orders from the inventory app.'); }
-        if (!['http:','https:'].includes(origin.protocol) || origin.host !== req.headers.host) fail(403,'Delete orders from the inventory app.');
+        try { origin = new URL(req.headers.origin); } catch { fail(403,'Manage orders from the inventory app.'); }
+        if (!['http:','https:'].includes(origin.protocol) || origin.host !== req.headers.host) fail(403,'Manage orders from the inventory app.');
         const body = await bodyOf(req);
         if (body.revision !== (state.orderListRevision || 0)) fail(409,'Orders changed on another phone. Refresh Order History and try again.');
-        if (!(state.orderHistory || []).some(order => order.id === orderHistoryMatch[1])) fail(404,'This order is no longer in history.');
-        persist({...state,orderHistory:state.orderHistory.filter(order => order.id !== orderHistoryMatch[1]),orderListRevision:(state.orderListRevision || 0) + 1});
+        const orders = state.orderHistory || [];
+        const order = orders.find(order => order.id === orderHistoryMatch[1]);
+        if (!order) fail(404,'This order is no longer in history.');
+        let history;
+        if (req.method === 'DELETE') {
+          history = orders.filter(old => old.id !== order.id);
+        } else {
+          if (!Array.isArray(body.items) || !body.items.length) fail(400,'Keep at least one item or delete the order.');
+          const seen = new Set(), keys = new Set(), additions = [];
+          const catalog = currentCatalog();
+          const items = body.items.map(line => {
+            if (!line || typeof line !== 'object') fail(400,'Invalid order item.');
+            const existing = order.items.find(entry => entry.id === line.id);
+            if (line.id && (!existing || seen.has(line.id))) fail(400,'Invalid or repeated order item.');
+            if (existing) seen.add(existing.id);
+            if (existing?.chemicalKey) return existing;
+            if (!Number.isFinite(line.quantity) || line.quantity <= 0 || line.quantity > 1000000) fail(400,'Enter a positive quantity up to 1,000,000.');
+            if (typeof line.orderUnit !== 'string' || !line.orderUnit.trim() || line.orderUnit.trim().length > 80 || typeof line.notes !== 'string' || line.notes.length > 1000) fail(400,'Check the purchasing unit and notes.');
+            if (existing) {
+              keys.add(itemKey(existing.item));
+              return {...existing,quantity:line.quantity,orderUnit:line.orderUnit.trim(),notes:line.notes.trim()};
+            }
+            const item = catalog.items.find(item => item.id === line.itemId);
+            if (!item) fail(400,'An added item is no longer in the catalog.');
+            additions.push(itemKey(item));
+            return manualPurchase(item,line);
+          });
+          if (order.items.some(entry => entry.chemicalKey && !seen.has(entry.id))) fail(400,'Chemical entries must stay on the order.');
+          for (const key of additions) {
+            if (keys.has(key)) fail(400,'This item is already on the order.');
+            keys.add(key);
+          }
+          history = orders.map(old => old.id === order.id ? {...order,items,updatedAt:new Date().toISOString()} : old);
+        }
+        persist({...state,orderHistory:history,orderListRevision:body.revision + 1});
         return json(200,orderList());
       }
       const listMatch = route.match(/^\/api\/order-list\/([a-f0-9-]+)$/);

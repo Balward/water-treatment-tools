@@ -378,11 +378,11 @@ async function main() {
     assert.ok(await evaluate("document.getElementById('history-view').hidden && document.getElementById('order-list-view').hidden"),'Order History is separate from Inventory History and the backlog');
     for(const width of [320,390,430]) { await viewport(width); await checkWidth(); }
     await viewport(390);await screenshot('order-history-mobile');
-    await evaluate("document.querySelector('[data-delete-order]').click()");
+    await evaluate("document.querySelector('[data-edit-placed]').click();document.getElementById('placed-delete').click()");
     await until("document.getElementById('delete-order-dialog').open");
     await evaluate("document.getElementById('cancel-delete-order').click()");
     assert.equal(await evaluate('orderList.orders.length'),1,'Cancel preserves order history');
-    await evaluate("document.querySelector('[data-delete-order]').click();document.getElementById('confirm-delete-order').click()");
+    await evaluate("document.getElementById('placed-delete').click();document.getElementById('confirm-delete-order').click()");
     await until("orderList.orders.length===0 && !listBusy");
     assert.equal(await evaluate('orderList.items.length'),1,'Deleting an order does not restore or remove backlog items');
     await evaluate("document.getElementById('nav-order-list').click()");
@@ -457,14 +457,23 @@ async function main() {
     await until("!document.getElementById('ordered-dialog').open && !listBusy");
     await evaluate("document.getElementById('placed-orders-tab').click()");
     await until("!document.getElementById('order-history-view').hidden");
-    await evaluate("document.querySelector('[data-add-history-item]').click()");
+    await evaluate("document.querySelector('[data-edit-placed]').click();document.getElementById('placed-add').click()");
     await until("document.getElementById('add-purchase-dialog').open");
     assert.ok(await evaluate("document.getElementById('purchase-quantity').required"),'Recorded order additions require a purchase quantity');
     await evaluate("document.getElementById('purchase-search').value='BDH5050';document.getElementById('purchase-search').dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('purchase-item').value='s1-r9';document.getElementById('purchase-item').dispatchEvent(new Event('change'));document.getElementById('purchase-quantity').value='1';document.getElementById('purchase-notes').value='Missing original line item'");
     await screenshot('add-item-to-order-mobile');
     await evaluate("document.getElementById('add-purchase-form').requestSubmit()");
     await until("!document.getElementById('add-purchase-dialog').open && !listBusy");
+    assert.equal(await evaluate('orderList.orders[0].items.length'),1,'Additions stay in the editor until saved');
+    await evaluate("var qty=document.querySelector('#placed-lines .count-input');qty.value='4.5';qty.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('placed-editor-form').requestSubmit()");
+    await until("!document.getElementById('placed-editor').open && !listBusy");
+    assert.equal(await evaluate('orderList.orders[0].items[0].quantity'),4.5);
     assert.equal(await evaluate('orderList.orders[0].items.length'),2);
+    await evaluate("document.querySelector('[data-edit-placed]').click();document.querySelector('#placed-lines details').open=true;document.querySelector('.remove-line').click();document.getElementById('placed-cancel').click()");
+    assert.equal(await evaluate('orderList.orders[0].items.length'),2,'Cancel discards removal');
+    await evaluate("document.querySelector('[data-edit-placed]').click();document.querySelector('#placed-lines details').open=true;document.querySelector('.remove-line').click();document.getElementById('placed-editor-form').requestSubmit()");
+    await until("!document.getElementById('placed-editor').open && orderList.orders[0].items.length===1");
+
     assert.equal(await evaluate('orderList.items.length'),pendingBeforeManual,'Adding to recorded history does not change the active backlog');
     await evaluate("notifySuccess('Saved for notification check')");
     assert.equal(await evaluate("document.getElementById('notice').dataset.kind"),'success');

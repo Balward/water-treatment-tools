@@ -98,7 +98,7 @@ function renderOrderList() {
 }
 document.querySelectorAll('[data-order-filter]').forEach(button=>button.onclick=()=>{orderFilter=button.dataset.orderFilter;renderOrderList();});
 function renderOrderedHistory() {
-  $('past-order-items').innerHTML = (orderList.orders || []).length ? orderList.orders.map(order => '<article class="past-order"><h3>' + escapeHtml(prettyDate(order.date)) + ' / ' + escapeHtml(order.operator) + '</h3>' + (order.reference ? '<p>' + escapeHtml(order.reference) + '</p>' : '') + groupedOrders(order.items).map(group => '<h4>' + escapeHtml(group.supplier) + '</h4><ul>' + group.entries.map(entry => '<li><strong>' + escapeHtml(entry.quantity) + ' ' + escapeHtml(purchaseUnit(entry)) + '</strong> / ' + escapeHtml(entry.item.description) + ' ' + orderProductLink(entry.item) + (entry.deliveryDate?'<p class="report-note">Expected Delivery: '+escapeHtml(prettyDate(entry.deliveryDate))+'</p>':'')+(entry.notes ? '<p class="purchase-notes">' + escapeHtml(entry.notes) + '</p>' : '') + historyItemActions(order,entry) + '</li>').join('') + '</ul>').join('') + '<button class="add-history-item" data-add-history-item="' + order.id + '" type="button">+ Add item</button><button class="delete-order-button" data-delete-order="' + order.id + '" type="button">Delete order</button></article>').join('') : '<div class="empty">No orders recorded yet.</div>';
+  $('past-order-items').innerHTML = (orderList.orders || []).length ? orderList.orders.map(order => '<article class="past-order"><h3>' + escapeHtml(prettyDate(order.date)) + ' / ' + escapeHtml(order.operator) + '</h3>' + (order.reference ? '<p>' + escapeHtml(order.reference) + '</p>' : '') + groupedOrders(order.items).map(group => '<h4>' + escapeHtml(group.supplier) + '</h4><ul>' + group.entries.map(entry => '<li><strong>' + escapeHtml(entry.quantity) + ' ' + escapeHtml(purchaseUnit(entry)) + '</strong> / ' + escapeHtml(entry.item.description) + ' ' + orderProductLink(entry.item) + (entry.deliveryDate?'<p class="report-note">Expected Delivery: '+escapeHtml(prettyDate(entry.deliveryDate))+'</p>':'')+(entry.notes ? '<p class="purchase-notes">' + escapeHtml(entry.notes) + '</p>' : '') + '</li>').join('') + '</ul>').join('') + '<button class="add-history-item" data-edit-placed="' + order.id + '" type="button">Edit order</button></article>').join('') : '<div class="empty">No orders recorded yet.</div>';
 }
 $('order-list-items').addEventListener('change', event => {
   const checkbox = event.target.closest('[data-order-select]'); if (!checkbox) return;
@@ -132,23 +132,13 @@ $('ordered-form').addEventListener('submit', async event => {
   } catch (error) { $('ordered-error').textContent = error.message; }
   finally { listBusy = false; $('confirm-ordered').disabled = false; $('cancel-ordered').disabled = false; renderOrderList(); }
 });
-function historyItemActions(order, entry) {
-  if (entry.chemicalKey) return '';
-  const target = ' data-history-order="' + escapeHtml(order.id) + '" data-history-item="' + escapeHtml(entry.id) + '"';
-  return '<div><button type="button"' + target + ' data-action="edit">Edit item</button> '
-    + (order.items.length > 1 ? '<button type="button"' + target + ' data-action="remove">Remove item</button>' : '') + '</div>';
-}
 async function refreshOrderList() {
   const latest = await api('/api/order-list');
   if (latest.revision >= orderList.revision) orderList = latest;
   renderOrderList();
 }
 let editingOrder = null, orderDetailsRevision = 0;
-let editingHistoryOrderId = null;
-function openOrderDetails(entry, orderId = null) {
-  editingHistoryOrderId = orderId;
-  $('order-quantity').required = Boolean(orderId);
-  $('order-quantity-label').textContent = orderId ? 'Quantity purchased' : 'Quantity to order';
+function openOrderDetails(entry) {
   editingOrder = entry; orderDetailsRevision = orderList.revision;
   $('order-details-name').textContent = entry.item.description;
   $('order-quantity').value = entry.quantity ?? '';
@@ -179,8 +169,7 @@ $('order-details-form').addEventListener('submit', async event => {
   listBusy = true; $('save-order-details').disabled = true; $('cancel-order-details').disabled = true;
   try {
     const quantity = $('order-quantity').value === '' ? null : Number($('order-quantity').value);
-    const route = editingHistoryOrderId ? '/api/order-history/' + editingHistoryOrderId + '/items/' + editingOrder.id : '/api/order-list/' + editingOrder.id;
-    orderList = await api(route,{method:'PATCH',body:JSON.stringify({revision:orderDetailsRevision,quantity,orderUnit:$('order-unit').value.trim(),notes:$('order-notes').value,...(editingOrder.chemicalKey?{supplier:$('chemical-order-supplier').value,deliveryDate:$('chemical-order-delivery').value}:{})})});
+    orderList = await api('/api/order-list/' + editingOrder.id,{method:'PATCH',body:JSON.stringify({revision:orderDetailsRevision,quantity,orderUnit:$('order-unit').value.trim(),notes:$('order-notes').value,...(editingOrder.chemicalKey?{supplier:$('chemical-order-supplier').value,deliveryDate:$('chemical-order-delivery').value}:{})})});
     $('order-details-dialog').close(); notifySuccess('Order details saved.');
   } catch (error) {
     $('order-details-error').textContent = error.message + (error.status === 409 ? ' Your edits are still here. Copy them if needed, then cancel and refresh the list before editing again.' : '');
@@ -239,7 +228,7 @@ async function openPurchasePicker(orderId = null) {
   try {
     const [latestCatalog] = await Promise.all([api('/api/catalog'),refreshOrderList()]);
     catalog = latestCatalog;
-    purchaseTargetOrder = orderId ? orderList.orders.find(order => order.id === orderId) : null;
+    purchaseTargetOrder = orderId ? placedDraft : null;
     if (orderId && !purchaseTargetOrder) throw new Error('This order was deleted. Refresh Placed Orders.');
     purchasePickerRevision = orderList.revision;
     $('add-purchase-title').textContent = purchaseTargetOrder ? 'Add item to order' : 'Add to List';
@@ -252,25 +241,67 @@ async function openPurchasePicker(orderId = null) {
   } finally { listBusy = false; renderOrderList(); }
 }
 $('add-manual-item').addEventListener('click', () => openPurchasePicker().catch(error => notify(error.message)));
-$('past-order-items').addEventListener('click', async event => {
-  if (listBusy) return;
-  const action = event.target.closest('[data-history-item]');
-  if (action) {
-    const order = orderList.orders.find(order => order.id === action.dataset.historyOrder);
-    const entry = order?.items.find(entry => entry.id === action.dataset.historyItem);
-    if (!entry) return;
-    if (action.dataset.action === 'edit') return openOrderDetails(entry,order.id);
-    if (!window.confirm('Remove ' + entry.item.description + ' from this placed order?')) return;
-    listBusy = true;
-    try {
-      orderList = await api('/api/order-history/' + order.id + '/items/' + entry.id,{method:'DELETE',body:JSON.stringify({revision:orderList.revision})});
-      notifySuccess('Item removed from the recorded order.');
-    } catch (error) { notify(error.message); }
-    finally { listBusy = false; renderOrderList(); }
-    return;
+let placedDraft, placedRevision;
+function renderPlacedLines() {
+  $('placed-lines').innerHTML = placedDraft.items.map((entry,index) => {
+    const name = escapeHtml(entry.item.description);
+    const header = '<div class="item-body"><div class="item-top">' + productPhoto(entry.item) + '<h3 class="item-name">' + name + '</h3></div></div>';
+    if (entry.chemicalKey) return '<article class="item-card">' + header + '<p>' + escapeHtml(entry.quantity) + ' ' + escapeHtml(purchaseUnit(entry)) + '</p></article>';
+    return '<article class="item-card" data-line="' + index + '">' + header
+      + '<div class="count-row"><label for="placed-count-' + index + '">Quantity purchased<span class="unit-value">' + escapeHtml(entry.orderUnit) + '</span></label>'
+      + '<div class="quantity-control"><input class="count-input" id="placed-count-' + index + '" data-field="quantity" aria-label="Quantity purchased for ' + name + '" type="number" min="0.000001" max="1000000" step="any" inputmode="decimal" required value="' + escapeHtml(entry.quantity) + '"></div></div>'
+      + '<details><summary>Item options</summary><label>Purchasing unit<input data-field="orderUnit" required maxlength="80" value="' + escapeHtml(entry.orderUnit) + '"></label>'
+      + '<label>Notes<textarea data-field="notes" maxlength="1000">' + escapeHtml(entry.notes) + '</textarea></label>'
+      + (placedDraft.items.length > 1 ? '<button class="remove-line" type="button">Remove item</button>' : '')
+      + '</details></article>';
+  }).join('');
+}
+$('past-order-items').addEventListener('click', event => {
+  const button = event.target.closest('[data-edit-placed]');
+  if (!button || listBusy) return;
+  const order = orderList.orders.find(order => order.id === button.dataset.editPlaced);
+  placedDraft = structuredClone(order);
+  for (const entry of placedDraft.items) {
+    entry.orderUnit = purchaseUnit(entry);
+    entry.notes ??= '';
   }
-  const button = event.target.closest('[data-add-history-item]');
-  if (button) openPurchasePicker(button.dataset.addHistoryItem).catch(error => notify(error.message));
+  placedRevision = orderList.revision;
+  $('placed-context').textContent = [prettyDate(order.date),order.operator,order.reference].filter(Boolean).join(' / ');
+  $('placed-error').textContent = '';
+  renderPlacedLines();
+  $('placed-editor').showModal();
+});
+$('placed-lines').addEventListener('input', event => {
+  const field = event.target.dataset.field;
+  if (!field) return;
+  const card = event.target.closest('[data-line]');
+  placedDraft.items[Number(card.dataset.line)][field] = event.target.value;
+  if (field === 'orderUnit') card.querySelector('.unit-value').textContent = event.target.value;
+});
+$('placed-lines').addEventListener('click', event => {
+  const button = event.target.closest('.remove-line');
+  if (!button || listBusy) return;
+  placedDraft.items.splice(Number(button.closest('[data-line]').dataset.line),1);
+  renderPlacedLines();
+});
+$('placed-add').addEventListener('click', () => openPurchasePicker(placedDraft.id).catch(error => { $('placed-error').textContent = error.message; }));
+$('placed-cancel').addEventListener('click', () => { if (!listBusy) $('placed-editor').close(); });
+$('placed-editor').addEventListener('cancel', event => { if (listBusy) event.preventDefault(); });
+$('placed-editor-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (listBusy) return;
+  listBusy = true;
+  const form = event.currentTarget;
+  form.inert = true;
+  try {
+    const items = placedDraft.items.map(entry => entry.chemicalKey ? {id:entry.id} : {
+      id:entry.id,itemId:entry.item.id,quantity:Number(entry.quantity),orderUnit:entry.orderUnit,notes:entry.notes
+    });
+    orderList = await api('/api/order-history/' + placedDraft.id,{method:'PATCH',body:JSON.stringify({revision:placedRevision,items})});
+    $('placed-editor').close();
+    notifySuccess('Order saved.');
+  } catch (error) { $('placed-error').textContent = error.message; }
+  finally { form.inert = false; listBusy = false; renderOrderList(); }
 });
 $('purchase-search').addEventListener('input',updatePurchasePicker);
 $('purchase-item').addEventListener('change', () => {
@@ -284,19 +315,26 @@ $('add-purchase-form').addEventListener('submit', async event => {
   event.preventDefault(); if (listBusy) return;
   listBusy = true; $('save-purchase-item').disabled = true; $('cancel-purchase-item').disabled = true;
   try {
-    const route = purchaseTargetOrder ? '/api/order-history/' + purchaseTargetOrder.id + '/items' : '/api/order-list/manual';
+    if (purchaseTargetOrder) {
+      const item = catalog.items.find(item => item.id === $('purchase-item').value);
+      if (!item || pickerAlreadyAdded(item)) throw new Error('Choose an available catalog item.');
+      placedDraft.items.push({item,quantity:Number($('purchase-quantity').value),orderUnit:$('purchase-unit').value,notes:$('purchase-notes').value});
+      renderPlacedLines();
+      $('add-purchase-dialog').close();
+      return;
+    }
+    const route = '/api/order-list/manual';
     orderList = await api(route,{method:'POST',body:JSON.stringify({revision:purchasePickerRevision,itemId:$('purchase-item').value,quantity:$('purchase-quantity').value === '' ? null : Number($('purchase-quantity').value),orderUnit:$('purchase-unit').value,notes:$('purchase-notes').value})});
-    $('add-purchase-dialog').close(); notifySuccess(purchaseTargetOrder ? 'Item added to the recorded order.' : 'Item added to the order list.');
+    $('add-purchase-dialog').close(); notifySuccess('Item added to the order list.');
   } catch (error) { $('add-purchase-error').textContent = error.message; }
   finally { listBusy = false; $('save-purchase-item').disabled = false; $('cancel-purchase-item').disabled = false; renderOrderList(); }
 });
 $('refresh-order-history').addEventListener('click', () => refreshOrderList().catch(error => notify(error.message)));
 let deleteOrderTarget = null, deleteOrderRevision = 0;
-$('past-order-items').addEventListener('click', event => {
-  const button = event.target.closest('[data-delete-order]'); if (!button || listBusy) return;
-  deleteOrderTarget = orderList.orders?.find(order => order.id === button.dataset.deleteOrder);
-  if (!deleteOrderTarget) return;
-  deleteOrderRevision = orderList.revision;
+$('placed-delete').addEventListener('click', () => {
+  if (listBusy) return;
+  deleteOrderTarget = placedDraft;
+  deleteOrderRevision = placedRevision;
   $('delete-order-copy').textContent = prettyDate(deleteOrderTarget.date) + ' / ' + deleteOrderTarget.operator + (deleteOrderTarget.reference ? ' / ' + deleteOrderTarget.reference : '');
   $('delete-order-error').textContent = '';
   $('delete-order-dialog').showModal(); $('delete-order-title').focus({preventScroll:true});
@@ -308,7 +346,7 @@ $('confirm-delete-order').addEventListener('click', async () => {
   listBusy = true; $('confirm-delete-order').disabled = true; $('cancel-delete-order').disabled = true;
   try {
     orderList = await api('/api/order-history/' + deleteOrderTarget.id,{method:'DELETE',body:JSON.stringify({revision:deleteOrderRevision})});
-    $('delete-order-dialog').close(); notifySuccess('Order deleted from history.');
+    $('delete-order-dialog').close(); $('placed-editor').close(); notifySuccess('Order deleted from history.');
   } catch (error) { $('delete-order-error').textContent = error.message; }
   finally { listBusy = false; $('confirm-delete-order').disabled = false; $('cancel-delete-order').disabled = false; renderOrderList(); }
 });

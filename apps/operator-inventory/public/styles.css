@@ -440,3 +440,15 @@ button:disabled{cursor:default}
 #history-list.recent-inventories{display:grid;grid-auto-rows:1fr;gap:16px}
 #history-list.recent-inventories .history-card{display:flex;flex-direction:column;min-width:0;margin:0}
 #history-list.recent-inventories .history-bottom{margin-top:auto}
+
+#placed-editor {width:min(100%,660px)}
+#placed-lines {display:grid;gap:12px}
+#placed-lines .item-top {grid-template-columns:minmax(0,1fr)}
+#placed-lines .item-top:has(.product-photo:not([hidden])) {grid-template-columns:auto minmax(0,1fr)}
+#placed-lines .count-input {margin:0;text-align:center}
+#placed-lines details {padding:10px 16px}
+#placed-lines summary {cursor:pointer}
+#placed-lines .remove-line,#placed-delete {color:#923a34}
+#placed-add {margin-top:12px}
+.placed-actions {display:grid;grid-template-columns:2fr 1fr;align-items:center;gap:10px}
+#placed-error {color:#923a34}
