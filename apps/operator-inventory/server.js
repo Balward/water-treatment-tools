@@ -237,7 +237,8 @@ function createApp({ dataDir = process.env.DATA_DIR || path.join(__dirname, 'dat
         return json(200,orderList());
       }
       const listMatch = route.match(/^\/api\/order-list\/([a-f0-9-]+)$/);
-      if ((['/api/order-list','/api/order-list/ordered'].includes(route) && req.method === 'POST') || (listMatch && ['PATCH','DELETE'].includes(req.method))) {
+      const historyItemMatch = route.match(/^\/api\/order-history\/([a-f0-9-]+)\/items\/([a-f0-9-]+)$/);
+      if ((['/api/order-list','/api/order-list/ordered'].includes(route) && req.method === 'POST') || ((listMatch || historyItemMatch) && ['PATCH','DELETE'].includes(req.method))) {
         let origin;
         try { origin = new URL(req.headers.origin); } catch { fail(403,'Manage the order list from the inventory app.'); }
         if (!['http:','https:'].includes(origin.protocol) || origin.host !== req.headers.host) fail(403,'Manage the order list from the inventory app.');
@@ -256,8 +257,20 @@ function createApp({ dataDir = process.env.DATA_DIR || path.join(__dirname, 'dat
           persist({...state,chemicalOrderResolutions:resolutions,orderList:current.items.filter(entry => !body.ids.includes(entry.id)),orderListRevision:current.revision + 1,orderHistory:[order,...(state.orderHistory || [])]});
           return json(201,orderList());
         }
+        let recordedOrder, recordedItem;
+        if (historyItemMatch) {
+          recordedOrder = current.orders.find(order => order.id === historyItemMatch[1]);
+          recordedItem = recordedOrder?.items.find(entry => entry.id === historyItemMatch[2]);
+          if (!recordedItem) fail(404,'This item is no longer on the recorded order.');
+          if (recordedItem.chemicalKey) fail(400,'Choose an operator supply item.');
+        }
+        function saveRecordedItems(items) {
+          const updated = {...recordedOrder,items,updatedAt:new Date().toISOString()};
+          persist({...state,orderHistory:current.orders.map(order => order.id === updated.id ? updated : order),orderListRevision:current.revision + 1});
+        }
         if (req.method === 'PATCH') {
-          const existing = current.items.find(entry => entry.id === listMatch[1]);
+          const existing = recordedItem || current.items.find(entry => entry.id === listMatch[1]);
+          if (recordedItem && body.quantity === null) fail(400,'Enter the quantity purchased.');
           if (!existing) fail(404,'This item is no longer on the order list.');
           if (body.quantity !== null && (typeof body.quantity !== 'number' || !Number.isFinite(body.quantity) || body.quantity <= 0 || body.quantity > 1000000)) fail(400,'Enter a quantity greater than zero and no more than 1,000,000, or leave it blank.');
           if (typeof body.orderUnit !== 'string' || !body.orderUnit.trim() || body.orderUnit.trim().length > 80) fail(400,'Enter the purchasing unit (up to 80 characters).');
@@ -268,10 +281,16 @@ function createApp({ dataDir = process.env.DATA_DIR || path.join(__dirname, 'dat
             if(typeof body.deliveryDate!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(body.deliveryDate)||!Number.isFinite(Date.parse(body.deliveryDate))||new Date(body.deliveryDate).toISOString().slice(0,10)!==body.deliveryDate)fail(400,'Choose a valid chemical delivery date.');
             updated.item={...existing.item,company:body.supplier.trim()};updated.deliveryDate=body.deliveryDate;updated.deliveryDateEdited=true;
           }
-          persist({...state,orderList:current.items.map(entry => entry.id === updated.id ? updated : entry),orderListRevision:current.revision + 1});
+          if (recordedItem) saveRecordedItems(recordedOrder.items.map(entry => entry.id === updated.id ? updated : entry));
+          else persist({...state,orderList:current.items.map(entry => entry.id === updated.id ? updated : entry),orderListRevision:current.revision + 1});
           return json(200,orderList());
         }
         if (req.method === 'DELETE') {
+          if (recordedItem) {
+            if (recordedOrder.items.length === 1) fail(400,'Use Delete order to remove its only item.');
+            saveRecordedItems(recordedOrder.items.filter(entry => entry.id !== recordedItem.id));
+            return json(200,orderList());
+          }
           if (!current.items.some(entry => entry.id === listMatch[1])) fail(404,'This item is no longer on the order list.');
           const removed=current.items.find(entry=>entry.id===listMatch[1]),resolutions={...state.chemicalOrderResolutions};if(removed.chemicalKey)resolutions[removed.chemicalKey]={readingKey:removed.readingKey,action:'removed'};
           persist({...state,chemicalOrderResolutions:resolutions,orderList:current.items.filter(entry => entry.id !== listMatch[1]),orderListRevision:current.revision + 1});
