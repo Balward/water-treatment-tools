@@ -252,7 +252,7 @@ function renderPlacedLines() {
       + '<div class="quantity-control"><input class="count-input" id="placed-count-' + index + '" data-field="quantity" aria-label="Quantity purchased for ' + name + '" type="number" min="0.000001" max="1000000" step="any" inputmode="decimal" required value="' + escapeHtml(entry.quantity) + '"></div></div>'
       + '<details><summary>Item options</summary><label>Purchasing unit<input data-field="orderUnit" required maxlength="80" value="' + escapeHtml(entry.orderUnit) + '"></label>'
       + '<label>Notes<textarea data-field="notes" maxlength="1000">' + escapeHtml(entry.notes) + '</textarea></label>'
-      + (placedDraft.items.length > 1 ? '<button class="remove-line" type="button">Remove item</button>' : '')
+      + (placedDraft.items.length > 1 ? '<button class="remove-line delete-order-button" type="button">Remove item</button>' : '')
       + '</details></article>';
   }).join('');
 }

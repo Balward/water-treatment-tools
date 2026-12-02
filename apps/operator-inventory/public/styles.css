@@ -448,7 +448,22 @@ button:disabled{cursor:default}
 #placed-lines .count-input {margin:0;text-align:center}
 #placed-lines details {padding:10px 16px}
 #placed-lines summary {cursor:pointer}
-#placed-lines .remove-line,#placed-delete {color:#923a34}
+/* Keep order actions aligned across the editor and its confirmation dialogs. */
+:is(#placed-editor,#add-purchase-dialog,#delete-order-dialog) button {
+  min-height:48px;
+  padding:10px 16px;
+  border-radius:var(--ops-radius-card,8px);
+  font:inherit;
+  font-weight:var(--ops-weight-control,650);
+  cursor:pointer;
+}
+:is(#placed-editor,#add-purchase-dialog,#delete-order-dialog) button:focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+:is(#placed-editor,#add-purchase-dialog,#delete-order-dialog) .add-history-item {margin-right:0}
+#placed-editor .placed-actions button {width:100%;margin:0}
+#placed-editor .placed-actions {margin-top:15px}
 #placed-add {margin-top:12px}
 .placed-actions {display:grid;grid-template-columns:2fr 1fr;align-items:center;gap:10px}
 #placed-error {color:#923a34}
