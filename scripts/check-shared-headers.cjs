@@ -12,18 +12,19 @@ for(const width of [1920,1440,1024,900,899,850,768,390,320]){
   if(name.startsWith('plant-')){
     assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'),'Plant preview fits '+width);
     if(width===1440){
-      const totals=()=>evaluate('[...document.querySelectorAll(".clearwell-totals output")].map(e=>e.textContent)');
+      const totals=()=>evaluate('[...document.querySelectorAll(".total-card output")].map(e=>e.textContent)');
+      assert.deepEqual(await evaluate('[...document.querySelectorAll("[data-timeline-stage]")].slice(-2).map(e=>e.ariaLabel.split(",")[0])'),['Clearwell A','Clearwell B']);
       const travel=row=>evaluate('[...document.querySelectorAll("#chemical-rows tr")['+row+'].cells].slice(2).map(e=>e.textContent)');
-      assert.deepEqual(await totals(),['24h 25m','28h 9m']);
+      assert.deepEqual(await totals(),['28h 9m']);
       assert.deepEqual(await travel(0),['22h 5m','24h 25m','28h 9m']);
       assert.deepEqual(await travel(4),['Not Yet Injected','2h 20m','6h 4m']);
       await evaluate('document.querySelector("[data-unit=cw1]").click()');
-      assert.deepEqual(await totals(),['Offline','25h 49m']);
+      assert.deepEqual(await totals(),['25h 49m']);
       assert.deepEqual(await travel(4),['Not Yet Injected','Offline','3h 44m']);
       await evaluate('document.querySelector("[data-unit=cw2]").click()');
-      assert.deepEqual(await totals(),['Offline','Offline']);
+      assert.deepEqual(await totals(),['22h 5m']);
       await evaluate('document.querySelector("[data-unit=cw1]").click()');
-      assert.deepEqual(await totals(),['24h 25m','Offline']);
+      assert.deepEqual(await totals(),['24h 25m']);
       await evaluate('document.getElementById("reset").click()');
       assert.equal(await evaluate('document.querySelectorAll("[data-unit]").length'),16);
       const target=await evaluate('(()=>{const r=document.querySelector("[data-timeline-stage]").getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()');
@@ -41,7 +42,7 @@ for(const width of [1920,1440,1024,900,899,850,768,390,320]){
       await evaluate('document.querySelector("[data-unit=f1]").click()');
       assert.equal(await evaluate('document.getElementById("online-count").textContent'),'15 / 16');
       await evaluate('document.getElementById("flow-number").value="0";document.getElementById("flow-number").dispatchEvent(new Event("input"))');
-      assert.deepEqual(await totals(),['Flow Stopped','Flow Stopped']);
+      assert.deepEqual(await totals(),['Flow Stopped']);
       assert.equal(await evaluate('document.querySelectorAll("[data-timeline-stage]").length'),0,'No stale stage details when flow stops');
       await evaluate('document.getElementById("flow-number").value="";document.getElementById("flow-number").dispatchEvent(new Event("input"))');
       assert.equal(await evaluate('document.getElementById("flow-number").getAttribute("aria-invalid")'),'true');

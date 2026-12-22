@@ -58,11 +58,8 @@
     const inlet=results[clearwellA].online.length?clearwellA:clearwellB;
     if(results[inlet].online.length)results[inlet].chemicals=['Sodium Hydroxide'];
     const all=stages.flatMap(s=>s.units),count=all.filter(u=>u.inService).length;
-    for(const [id,end] of [['total-a',clearwellA],['total-b',clearwellB]]){
-      const output=$(id);
-      output.textContent=!results[end].online.length?'Offline':valid&&!running?'Flow Stopped':travelTime(results,0,end);
-      output.classList.toggle('inactive',!running||!results[end].online.length);
-    }
+    const total=results.reduce((sum,stage)=>sum+stage.minutes,0);
+    $('total').textContent=valid&&!running?'Flow Stopped':duration(total);
     $('gpm').textContent=valid?Math.round(gpm).toLocaleString()+' gpm':'Enter a flow from 0 to 14 MGD.';
     $('flow-number').setAttribute('aria-invalid',String(!valid));
     $('online-count').textContent=count+' / '+all.length;
