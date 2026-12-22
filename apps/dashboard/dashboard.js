@@ -35,6 +35,7 @@ const icons = {
 const categoryStyle={operations:{nav:'Daily Operations',icon:'board'},water:{nav:'Water Treatment',icon:'water'},wastewater:{nav:'Wastewater',icon:'waves'},training:{nav:'Training',icon:'book'}};
 const categories=window.Operations.categories.map(category=>({...category,...categoryStyle[category.id]}));
 const apps=window.Operations.applications.map(app=>({...app,href:window.Operations.href(app)}));
+const dailyOrder = {inventory: 1, equipment: 2, 'tank-inspections': 3};
 let activeCategory = 'all';
 const nav = document.getElementById('categoryNav');
 const search = document.getElementById('toolSearch');
@@ -53,6 +54,7 @@ function render(){
   const directory=document.getElementById('directory');directory.replaceChildren();
   categories.forEach((category,index)=>{
     const items=matches.filter(app=>app.category===category.id);if(!items.length)return;
+    if(category.id==='operations') items.sort((a,b)=>(dailyOrder[a.id] ?? 4)-(dailyOrder[b.id] ?? 4));
     const section=document.createElement('section');section.className='app-section category-'+category.id;section.setAttribute('aria-labelledby','heading-'+category.id);
     const heading=document.createElement('header');heading.className='section-heading';heading.innerHTML='<div><h2 id="heading-'+category.id+'">'+category.label+'</h2></div>'+(category.id==='operations'?'':'<span class="section-index">'+String(index).padStart(2,'0')+'</span>');section.append(heading);
     const grid=document.createElement('div');grid.className='app-grid';
