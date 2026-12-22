@@ -12,7 +12,19 @@ for(const width of [1920,1440,1024,900,899,850,768,390,320]){
   if(name.startsWith('plant-')){
     assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'),'Plant preview fits '+width);
     if(width===1440){
-      assert.equal(await evaluate('document.getElementById("total").textContent'),'28h 9m');
+      const totals=()=>evaluate('[...document.querySelectorAll(".clearwell-totals output")].map(e=>e.textContent)');
+      const travel=row=>evaluate('[...document.querySelectorAll("#chemical-rows tr")['+row+'].cells].slice(2).map(e=>e.textContent)');
+      assert.deepEqual(await totals(),['24h 25m','28h 9m']);
+      assert.deepEqual(await travel(0),['22h 5m','24h 25m','28h 9m']);
+      assert.deepEqual(await travel(4),['Not Yet Injected','2h 20m','6h 4m']);
+      await evaluate('document.querySelector("[data-unit=cw1]").click()');
+      assert.deepEqual(await totals(),['Offline','25h 49m']);
+      assert.deepEqual(await travel(4),['Not Yet Injected','Offline','3h 44m']);
+      await evaluate('document.querySelector("[data-unit=cw2]").click()');
+      assert.deepEqual(await totals(),['Offline','Offline']);
+      await evaluate('document.querySelector("[data-unit=cw1]").click()');
+      assert.deepEqual(await totals(),['24h 25m','Offline']);
+      await evaluate('document.getElementById("reset").click()');
       assert.equal(await evaluate('document.querySelectorAll("[data-unit]").length'),16);
       const target=await evaluate('(()=>{const r=document.querySelector("[data-timeline-stage]").getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()');
       await call('Input.dispatchMouseEvent',{type:'mouseMoved',...target});
@@ -29,14 +41,14 @@ for(const width of [1920,1440,1024,900,899,850,768,390,320]){
       await evaluate('document.querySelector("[data-unit=f1]").click()');
       assert.equal(await evaluate('document.getElementById("online-count").textContent'),'15 / 16');
       await evaluate('document.getElementById("flow-number").value="0";document.getElementById("flow-number").dispatchEvent(new Event("input"))');
-      assert.equal(await evaluate('document.getElementById("total").textContent'),'Flow Stopped');
+      assert.deepEqual(await totals(),['Flow Stopped','Flow Stopped']);
       assert.equal(await evaluate('document.querySelectorAll("[data-timeline-stage]").length'),0,'No stale stage details when flow stops');
       await evaluate('document.getElementById("flow-number").value="";document.getElementById("flow-number").dispatchEvent(new Event("input"))');
       assert.equal(await evaluate('document.getElementById("flow-number").getAttribute("aria-invalid")'),'true');
       await evaluate('document.getElementById("reset").click()');assert.equal(await evaluate('document.getElementById("online-count").textContent'),'16 / 16');
       assert.equal(await evaluate('document.querySelectorAll("#chemical-rows tr").length'),5);
     }
-    if(width===390){await evaluate('document.querySelectorAll("[data-timeline-stage]")[5].click()');assert.equal(await evaluate('document.querySelector("#timeline-detail h3").textContent'),'Clearwells','Tap opens stage details');assert.ok(await evaluate('(()=>{const r=document.getElementById("timeline-detail").getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})()'),'Stage details fit on phones');await evaluate('document.body.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true}))');assert.equal(await evaluate('document.getElementById("timeline-detail").hidden'),true);}
+    if(width===390){await evaluate('document.querySelectorAll("[data-timeline-stage]")[5].click()');assert.equal(await evaluate('document.querySelector("#timeline-detail h3").textContent'),'Clearwell A','Tap opens stage details');assert.ok(await evaluate('(()=>{const r=document.getElementById("timeline-detail").getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})()'),'Stage details fit on phones');await evaluate('document.body.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true}))');assert.equal(await evaluate('document.getElementById("timeline-detail").hidden'),true);}
     if(width===1440||width===390){const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.resolve('preview/plant-flow-'+width+'.png'),Buffer.from(shot.data,'base64'));}
   }
   if(width===1440){

@@ -8,13 +8,22 @@
     {id:'clar',name:'Sedimentation / Clarifiers',color:'#5684b0',units:[unit('clar1','West Clarifier',1.326),unit('clar2','East Clarifier',1.326)]},
     {id:'pac',name:'PAC Chamber',color:'#d39a32',chemicals:['Sodium Hypochlorite'],units:[unit('pac1','PAC Chamber',.047235)]},
     {id:'filters',name:'Filters',color:'#7b78af',units:Array.from({length:8},(_,i)=>unit('f'+(i+1),'Filter '+(i+1),.0354))},
-    {id:'clearwell',name:'Clearwells',color:'#6c9659',chemicals:['Sodium Hydroxide'],units:[unit('cw1','Clearwell A',.34),unit('cw2','Clearwell B',.544)]}
+    {id:'cw1',name:'Clearwell A',color:'#6c9659',units:[unit('cw1','Clearwell A',.34)]},
+    {id:'cw2',name:'Clearwell B',color:'#38765c',units:[unit('cw2','Clearwell B',.544)]}
   ];
   const $=id=>document.getElementById(id);
   let flow=3.5;
   let timelineResults=[];
   const chemicals=[['Alum','Rapid Mix',0],['Polymer','Rapid Mix',0],['Sodium Permanganate','Rapid Mix',0],['Sodium Hypochlorite','PAC Chamber',3],['Sodium Hydroxide','Clearwells',5]];
   const duration=minutes=>!Number.isFinite(minutes)?'—':minutes<60?minutes.toFixed(1)+' min':Math.floor(Math.round(minutes)/60)+'h '+(Math.round(minutes)%60)+'m';
+  const filters=stages.findIndex(s=>s.id==='filters');
+  const clearwellA=stages.findIndex(s=>s.id==='cw1');
+  const clearwellB=stages.findIndex(s=>s.id==='cw2');
+  function travelTime(results,start,end){
+    if(start>end)return 'Not Yet Injected';
+    if(end>=clearwellA&&!results[end].online.length)return 'Offline';
+    return duration(results.slice(start,end+1).reduce((n,s)=>n+s.minutes,0));
+  }
   function hideTimelineDetail(){
     $('timeline-detail').hidden=true;
     document.querySelectorAll('[data-timeline-stage]').forEach(button=>button.removeAttribute('aria-describedby'));
@@ -24,8 +33,7 @@
     if(!stage)return;
     hideTimelineDetail();
     const rows=chemicals.map(([name,,injectionIndex])=>{
-      const minutes=timelineResults.slice(injectionIndex,index+1).reduce((n,s)=>n+s.minutes,0);
-      return '<div><dt>'+name+'</dt><dd>'+(index<injectionIndex?'Not Yet Injected':duration(minutes))+'</dd></div>';
+      return '<div><dt>'+name+'</dt><dd>'+travelTime(timelineResults,injectionIndex,index)+'</dd></div>';
     }).join('');
     $('timeline-detail').innerHTML='<h3>'+stage.name+'</h3><p>'+stage.volume.toFixed(3)+' MG In Service <span aria-hidden="true">·</span> '+duration(stage.minutes)+' Detention</p><h4>Chemical Travel To Stage Exit</h4><dl>'+rows+'</dl>';
     $('timeline-detail').hidden=false;
@@ -46,8 +54,15 @@
       const minutes=!running?NaN:!online.length?0:parallel?Math.max(...online.map(u=>u.volumeMG*1e6/(gpm/online.length))):volume*1e6/gpm;
       return{...stage,online,volume,minutes};
     });
-    const total=results.reduce((n,s)=>n+s.minutes,0),all=stages.flatMap(s=>s.units),count=all.filter(u=>u.inService).length;
-    $('total').textContent=running?duration(total):valid?'Flow Stopped':'—';
+    // Sodium hydroxide enters before the first available clearwell.
+    const inlet=results[clearwellA].online.length?clearwellA:clearwellB;
+    if(results[inlet].online.length)results[inlet].chemicals=['Sodium Hydroxide'];
+    const all=stages.flatMap(s=>s.units),count=all.filter(u=>u.inService).length;
+    for(const [id,end] of [['total-a',clearwellA],['total-b',clearwellB]]){
+      const output=$(id);
+      output.textContent=!results[end].online.length?'Offline':valid&&!running?'Flow Stopped':travelTime(results,0,end);
+      output.classList.toggle('inactive',!running||!results[end].online.length);
+    }
     $('gpm').textContent=valid?Math.round(gpm).toLocaleString()+' gpm':'Enter a flow from 0 to 14 MGD.';
     $('flow-number').setAttribute('aria-invalid',String(!valid));
     $('online-count').textContent=count+' / '+all.length;
@@ -56,8 +71,10 @@
     timelineResults=results;
     $('timeline').innerHTML=running?results.map((s,index)=>s.minutes>0?'<button type="button" data-timeline-stage="'+index+'" aria-label="'+s.name+', '+duration(s.minutes)+' detention" style="flex:'+s.minutes+';--segment-color:'+s.color+'"><span aria-hidden="true"></span></button>':'').join(''):'';
     $('stages').innerHTML=results.map((s,i)=>'<article class="stage '+(s.id==='filters'?'filters ':'')+(!s.online.length?'stage-offline':'')+'"><div class="stage-heading"><span class="stage-index">STEP '+String(i+1).padStart(2,'0')+'</span><h3>'+s.name+'</h3><p class="stage-time">'+(!s.online.length?'No Units In Service':duration(s.minutes))+'</p><p class="stage-volume">'+s.volume.toFixed(3)+' MG · '+s.online.length+' / '+s.units.length+' In Service</p></div><div class="stage-body">'+(s.chemicals?'<div class="injections" aria-label="Chemical injection points">'+s.chemicals.map(c=>'<span>'+c+'</span>').join('')+'</div>':'')+'<div class="unit-grid">'+s.units.map(u=>'<button type="button" class="unit" data-unit="'+u.id+'" aria-pressed="'+u.inService+'" aria-label="'+u.name+', '+(u.inService?'in service':'offline')+'"><span class="unit-icon" aria-hidden="true">'+(u.inService?'✓':'−')+'</span><span><strong>'+u.name+'</strong><small>'+(u.inService?'In Service':'Offline')+' · '+u.volumeMG.toFixed(3)+' MG</small></span></button>').join('')+'</div></div></article>').join('');
-    const sumFrom=index=>running?results.slice(index).reduce((n,s)=>n+s.minutes,0):NaN;
-    $('chemical-rows').innerHTML=chemicals.map(([name,point,index])=>'<tr><td>'+name+'</td><td>'+point+'</td><td>'+(index>4?'Not Yet Injected':duration(running?results.slice(index,5).reduce((n,s)=>n+s.minutes,0):NaN))+'</td><td>'+duration(sumFrom(index))+'</td></tr>').join('');
+    $('chemical-rows').innerHTML=chemicals.map(([name,point,index])=>{
+      const times=[filters,clearwellA,clearwellB].map(end=>'<td>'+travelTime(results,index,end)+'</td>').join('');
+      return '<tr><td>'+name+'</td><td>'+point+'</td>'+times+'</tr>';
+    }).join('');
   }
   $('timeline').addEventListener('pointerover',event=>{
     const button=event.target.closest('[data-timeline-stage]');
