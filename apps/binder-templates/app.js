@@ -56,7 +56,10 @@ function insertWidth() {
 }
 
 function render() {
-  document.documentElement.style.setProperty('--binder-color', byId('scheme').value);
+  const scheme = byId('scheme').selectedOptions[0];
+  document.documentElement.style.setProperty('--binder-color', scheme.value);
+  // Use darker shades for small text on white paper.
+  document.documentElement.style.setProperty('--binder-ink', scheme.dataset.ink || scheme.value);
   const cut = insertWidth();
   byId('through').hidden = end.disabled = !range.checked;
   start.required = range.checked;

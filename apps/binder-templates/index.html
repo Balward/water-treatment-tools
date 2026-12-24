@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Binder Templates | Northglenn Water Treatment</title>
   <link rel="icon" href="/assets/logos/favicon.png">
-  <link rel="stylesheet" href="/apps/binder-templates/style.css?v=20261224-color">
-  <link rel="stylesheet" href="/shared/operations/theme.css?v=20261106-sopconstruction1"><link rel="stylesheet" href="/shared/operations/navigation.css?v=20261222-menu"><script src="/shared/operations/navigation.js?v=20261222-menu" defer></script><script src="/apps/binder-templates/app.js?v=20261224-color" defer></script>
+  <link rel="stylesheet" href="/apps/binder-templates/style.css?v=20261224-city">
+  <link rel="stylesheet" href="/shared/operations/theme.css?v=20261106-sopconstruction1"><link rel="stylesheet" href="/shared/operations/navigation.css?v=20261222-menu"><script src="/shared/operations/navigation.js?v=20261222-menu" defer></script><script src="/apps/binder-templates/app.js?v=20261224-city" defer></script>
 </head>
 <body data-ops-app="binder-templates">
   <a class="skip-link" href="#main">Skip to binder details</a>
@@ -28,9 +28,9 @@
         <input id="department" value="Water Treatment Facility" maxlength="80">
         <label for="scheme">Color scheme</label>
         <select id="scheme">
-          <option value="#155da8">Operations · Blue</option>
-          <option value="#763ba6">Laboratory · Purple</option>
-          <option value="#555f69">Administration · Gray</option>
+          <option value="#00667d">Operations · Teal</option>
+          <option value="#81c342" data-ink="#487323">Laboratory · Green</option>
+          <option value="#fdb414" data-ink="#855a00">Administration · Yellow</option>
         </select>
         <label for="size">Binder size</label>
         <select id="size">
@@ -70,9 +70,9 @@
               <image href="/assets/logos/northglenn-horizontal.png" x="161" y="80" width="290" height="67"/>
               <g id="coverDepartment"></g>
               <g id="coverTitle"></g>
-              <g id="coverSubtitle" fill="currentColor"></g>
+              <g id="coverSubtitle" fill="var(--binder-ink)"></g>
               <path id="coverRule" stroke="currentColor" stroke-width="5" d="M260 499h92"/>
-              <text id="coverYear" x="306" y="574" font-size="43" fill="currentColor"></text>
+              <text id="coverYear" x="306" y="574" font-size="43" fill="var(--binder-ink)"></text>
               <g fill="none" stroke="currentColor" stroke-width="6">
                 <path stroke-opacity=".35" d="M40 709C245 591 362 783 572 673"/>
                 <path stroke-opacity=".65" d="M40 722C245 604 362 796 572 686"/>
@@ -87,9 +87,9 @@
               <path id="rules" stroke="currentColor" stroke-width="12"/>
               <g id="spineLabel">
                 <g id="spineTitle"></g>
-                <g id="spineSubtitle" fill="currentColor"></g>
+                <g id="spineSubtitle" fill="var(--binder-ink)"></g>
               </g>
-              <g id="spineYear" fill="currentColor"></g>
+              <g id="spineYear" fill="var(--binder-ink)"></g>
               <rect width="100%" height="100%" fill="none" stroke="#53636a" stroke-dasharray="5 5" stroke-width="1.5"/>
             </svg>
             <figcaption>Spine<span id="dimensions"></span></figcaption>
