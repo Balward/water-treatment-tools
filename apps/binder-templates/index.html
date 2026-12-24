@@ -6,7 +6,7 @@
   <title>Binder Templates | Northglenn Water Treatment</title>
   <link rel="icon" href="/assets/logos/favicon.png">
   <link rel="stylesheet" href="/apps/binder-templates/style.css">
-  <link rel="stylesheet" href="/shared/operations/theme.css?v=20261106-sopconstruction1"><link rel="stylesheet" href="/shared/operations/navigation.css?v=20261222-menu"><script src="/shared/operations/navigation.js?v=20261222-menu" defer></script><script src="/apps/binder-templates/app.js?v=735358d" defer></script>
+  <link rel="stylesheet" href="/shared/operations/theme.css?v=20261106-sopconstruction1"><link rel="stylesheet" href="/shared/operations/navigation.css?v=20261222-menu"><script src="/shared/operations/navigation.js?v=20261222-menu" defer></script><script src="/apps/binder-templates/app.js?v=20261224-fit" defer></script>
 </head>
 <body data-ops-app="binder-templates">
   <a class="skip-link" href="#main">Skip to binder details</a>
@@ -26,7 +26,7 @@
         <input id="subtitle" placeholder="e.g. Monthly reports" maxlength="100">
         <label for="department">Department</label>
         <input id="department" value="Water Treatment Facility" maxlength="80">
-        <label for="size">Binder thickness</label>
+        <label for="size">Binder size</label>
         <select id="size">
           <option value="0.5">½ inch</option>
           <option value="1">1 inch</option>
@@ -37,12 +37,14 @@
           <option value="4">4 inches</option>
           <option value="5">5 inches</option>
           <option value="6">6 inches</option>
-          <option value="custom">Custom width</option>
+          <option value="pocket">Measured pocket width</option>
+          <option value="custom">Exact insert width</option>
         </select>
         <div id="custom" hidden>
           <label for="width">Insert width (inches)</label>
-          <input type="number" id="width" min=".5" max="6" step="any" required disabled value="2">
+          <input type="number" id="width" min=".375" max="7" step="any" required disabled>
         </div>
+        <p id="fitNote" aria-live="polite"></p>
         <div class="years">
           <div><label for="start">Year (optional)</label><input id="start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4"></div>
           <div id="through" hidden><label for="end">End year</label><input id="end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" required disabled></div>
@@ -87,7 +89,7 @@
             <figcaption>Spine<span id="dimensions"></span></figcaption>
           </figure>
         </div>
-        <p>Measure the spine pocket for a snug fit. Choose Custom width if it differs from the binder thickness.</p>
+        <p>Binder sizes describe the rings. For a more precise fit, measure between the inside edges of the spine pocket seams and choose <strong>Measured pocket width</strong>.</p>
       </section>
     </div>
   </main>

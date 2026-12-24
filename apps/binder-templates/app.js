@@ -33,15 +33,36 @@ function fit(group, title, x, y, available, height, maxSize, maxLines) {
   }));
 }
 
+// Ring size is only an estimate. Leave total clearance across both edges,
+// with a smaller allowance for narrow pockets to keep the text readable.
+function insertWidth() {
+  const measured = size.value === 'pocket';
+  const exact = size.value === 'custom';
+  byId('custom').hidden = width.disabled = !(measured || exact);
+  width.min = exact ? '.375' : '.5';
+  form.querySelector('[for=width]').textContent = measured ? 'Inside pocket width (inches)' : 'Insert width (inches)';
+  const base = width.disabled ? Number(size.value) : width.valueAsNumber;
+  if (!width.checkValidity()) {
+    byId('fitNote').textContent = 'Enter a width from ' + Number(width.min) + ' to 7 inches to update the preview.';
+    return null;
+  }
+  const clearance = exact ? 0 : base < 1 ? 1 / 16 : 1 / 8;
+  const cut = Number((base - clearance).toFixed(6));
+  const allowance = base < 1 ? '¹⁄₁₆' : '⅛';
+  byId('fitNote').textContent = exact ? 'Prints at the exact width entered.' :
+    'Cut width is ' + cut + ' in, allowing ' + allowance + ' in of clearance' +
+    (measured ? '.' : ' if the pocket matches the binder size.');
+  return cut;
+}
+
 function render() {
-  const custom = size.value === 'custom';
-  byId('custom').hidden = width.disabled = !custom;
+  const cut = insertWidth();
   byId('through').hidden = end.disabled = !range.checked;
   start.required = range.checked;
   form.querySelector('[for=start]').textContent = range.checked ? 'Start year' : 'Year (optional)';
   end.setCustomValidity(range.checked && end.value.length === 4 && +end.value < +start.value
     ? 'Enter an end year on or after the start year.' : '');
-  const inches = custom ? Math.min(6, Math.max(.5, +width.value)) : +size.value;
+  const inches = cut ?? 2;
   const title = byId('title').value.trim() || 'Binder Title';
   const subtitle = byId('subtitle').value.trim();
   const department = byId('department').value.trim().toUpperCase();
@@ -59,7 +80,7 @@ function render() {
   byId('spine').setAttribute('viewBox', '0 0 ' + w + ' 756');
   document.documentElement.style.setProperty('--width', inches + 'in');
   document.documentElement.style.setProperty('--ratio', w / 756 * 792 / 612);
-  byId('dimensions').textContent = inches + ' × 10.5 in';
+  byId('dimensions').textContent = cut === null ? 'Sample' : inches + ' × 10.5 in';
   const mark = Math.min(w * .8, 110);
   const logo = byId('logo');
   logo.setAttribute('x', (w - mark) / 2);
@@ -67,7 +88,7 @@ function render() {
   logo.setAttribute('width', mark);
   logo.setAttribute('height', mark * 1.11);
   const top = 32 + mark * 1.11;
-  const stack = range.checked && inches < 2;
+  const stack = range.checked && inches < 1.75;
   const bottom = years ? (stack ? 664 : 686) : 736;
   byId('rules').setAttribute('d', [top, bottom].map(y => 'M' + w * .21 + ' ' + y + 'h' + w * .58).join(' '));
   const label = byId('spineLabel');
@@ -80,6 +101,7 @@ function render() {
     w * .88, 756 - bottom - 16, 36, stack ? 3 : 1);
 }
 
+size.addEventListener('input', () => { width.value = ''; });
 form.addEventListener('input', render);
 form.addEventListener('submit', event => {
   event.preventDefault();

@@ -29,7 +29,7 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
     assert.equal(await evaluate('byId("coverYear").textContent'), '2025–2027');
     for (const viewport of [1280, 320]) {
       await call('Emulation.setDeviceMetricsOverride', {width: viewport, height: 960, deviceScaleFactor: 1, mobile: false});
-      for (const value of ['2','0.5','6','custom']) {
+      for (const [value, cut] of [['2',1.875],['0.5',.4375],['1',.875],['6',5.875],['pocket',1],['custom',1.125]]) {
         await evaluate(`size.value='${value}';width.value='1.125';render()`);
         assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'));
         if (process.env.BINDER_PREVIEW && value === '2') {
@@ -38,7 +38,8 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
         }
         await call('Emulation.setEmulatedMedia', {media:'print'});
         const [w,h] = await evaluate('[byId("spine").getBoundingClientRect().width,byId("spine").getBoundingClientRect().height]');
-        assert.equal(w, (value === 'custom' ? 1.125 : Number(value)) * 96);
+        assert.equal(w, cut * 96);
+        assert.equal(await evaluate('byId("dimensions").textContent'), cut + ' × 10.5 in');
         assert.equal(h, 1008);
         await call('Emulation.setEmulatedMedia', {media:''});
       }
@@ -66,6 +67,10 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
     assert.equal(await evaluate('byId("coverSubtitle").textContent + byId("spineSubtitle").textContent'), '');
     assert.equal(await evaluate('byId("spineYear").textContent'),'2025');
     assert.ok(await evaluate('byId("coverTitle").getBBox().width < 530 && byId("spineTitle").getBBox().width < 580'));
+    await evaluate("size.value='pocket'; size.dispatchEvent(new Event('input',{bubbles:true}))");
+    assert.equal(await evaluate('form.checkValidity()'), false);
+    await evaluate("width.value='2.5';render()");
+    assert.equal(await evaluate('byId("dimensions").textContent'), '2.375 × 10.5 in');
     assert.deepEqual(errors, []);
     console.log('Binder preview, form validation, dimensions and two Letter pages passed.');
   } finally { await browser.close(); }
