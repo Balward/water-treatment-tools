@@ -45,12 +45,12 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
       }
     }
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    const inks = { '#00667d': '#00667d', '#81c342': '#487323', '#fdb414': '#855a00' };
-    const colors = Object.keys(inks);
+    const colors = ['#00667d', '#81c342', '#fdb414'];
     assert.deepEqual(await evaluate('Array.from(byId("scheme").options, option => option.value)'), colors);
     for (const color of colors) {
       const dated = color !== colors.at(-1);
       await evaluate(`byId('scheme').value='${color}'; byId('scheme').dispatchEvent(new Event('input',{bubbles:true}))`);
+      assert.ok(await evaluate('[...document.querySelectorAll(".papers text")].every(node => getComputedStyle(node).fill === "rgb(23, 61, 80)")'));
       if (!dated) await evaluate("range.click(); start.value=''; render()");
       const {data} = await call('Page.printToPDF',{preferCSSPageSize:true});
       const loading = pdfjs.getDocument({data:new Uint8Array(Buffer.from(data,'base64'))});
@@ -63,7 +63,7 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
         const strokes = ops.argsArray.filter((_, i) => ops.fnArray[i] === pdfjs.OPS.setStrokeRGBColor);
         assert.ok(strokes.some(args => args[0] === color), JSON.stringify(strokes));
         const fills = ops.argsArray.filter((_, i) => ops.fnArray[i] === pdfjs.OPS.setFillRGBColor);
-        assert.ok(fills.some(args => args[0] === inks[color]), JSON.stringify(fills));
+        assert.ok(fills.some(args => args[0] === '#173d50'), JSON.stringify(fills));
         const text = (await page.getTextContent()).items.map(i=>i.str).join('').replace(/\s/g,'');
         if (number === 1) assert.match(text,/PUBLICWORKS/);
         assert.match(text,/FilterMaintenanceMonthlyReports/);
