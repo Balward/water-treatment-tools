@@ -22,6 +22,10 @@
         <h2>Binder details</h2>
         <label for="title">Title</label>
         <input id="title" placeholder="e.g. Daily Operations" required maxlength="100" pattern=".*\S.*">
+        <label for="subtitle">Subtitle (optional)</label>
+        <input id="subtitle" placeholder="e.g. Monthly reports" maxlength="100">
+        <label for="department">Department</label>
+        <input id="department" value="Water Treatment Facility" maxlength="80">
         <label for="size">Binder thickness</label>
         <select id="size">
           <option value="0.5">½ inch</option>
@@ -40,7 +44,7 @@
           <input type="number" id="width" min=".5" max="6" step="any" required disabled value="2">
         </div>
         <div class="years">
-          <div><label for="start">Year</label><input id="start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" required></div>
+          <div><label for="start">Year (optional)</label><input id="start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4"></div>
           <div id="through" hidden><label for="end">End year</label><input id="end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" required disabled></div>
         </div>
         <label class="check"><input id="range" type="checkbox"> Use a year range</label>
@@ -56,9 +60,10 @@
           <figure>
             <svg id="cover" viewBox="0 0 612 792" role="img" aria-label="Front cover">
               <image href="/assets/logos/northglenn-horizontal.png" x="161" y="80" width="290" height="67"/>
-              <text x="306" y="180" font-size="15" letter-spacing="2.5">WATER TREATMENT FACILITY</text>
+              <g id="coverDepartment"></g>
               <g id="coverTitle"></g>
-              <path stroke="#82bc41" stroke-width="5" d="M260 499h92"/>
+              <g id="coverSubtitle" fill="#00677f"></g>
+              <path id="coverRule" stroke="#82bc41" stroke-width="5" d="M260 499h92"/>
               <text id="coverYear" x="306" y="574" font-size="43" fill="#00677f"></text>
               <g fill="none" stroke-width="5">
                 <path stroke="#82bc41" d="M40 709C245 591 362 783 572 673"/>
@@ -72,7 +77,10 @@
             <svg id="spine" role="img" aria-label="Spine insert">
               <image href="/assets/logos/logo-square.png" id="logo"/>
               <path id="rules" stroke="#82bc41" stroke-width="3"/>
-              <g id="spineTitle"></g>
+              <g id="spineLabel">
+                <g id="spineTitle"></g>
+                <g id="spineSubtitle" fill="#00677f"></g>
+              </g>
               <g id="spineYear" fill="#00677f"></g>
               <rect width="100%" height="100%" fill="none" stroke="#53636a" stroke-dasharray="5 5" stroke-width="1.5"/>
             </svg>

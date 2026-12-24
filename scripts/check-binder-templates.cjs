@@ -15,7 +15,14 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
     await evaluate('document.fonts.ready');
     assert.equal(await evaluate('form.checkValidity()'), false);
     await evaluate(`byId('title').value='Filter Maintenance';
-      start.value='2025'; range.click(); end.value='2024'; render()`);
+      byId('subtitle').value='Monthly Reports';
+      byId('department').value='Public Works'; render()`);
+    assert.equal(await evaluate('form.checkValidity()'), true);
+    assert.equal(await evaluate('byId("coverYear").textContent + byId("spineYear").textContent'), '');
+    assert.equal(await evaluate('document.querySelector(".facility strong").textContent'), 'Water Treatment Facility');
+    await evaluate('range.click()');
+    assert.equal(await evaluate('form.checkValidity()'), false);
+    await evaluate("start.value='2025'; end.value='2024'; render()");
     assert.equal(await evaluate('form.checkValidity()'), false);
     await evaluate("end.value='2027'; render()");
     assert.equal(await evaluate('form.checkValidity()'), true);
@@ -36,20 +43,27 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
         await call('Emulation.setEmulatedMedia', {media:''});
       }
     }
-    const {data} = await call('Page.printToPDF',{preferCSSPageSize:true});
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    const loading = pdfjs.getDocument({data:new Uint8Array(Buffer.from(data,'base64'))});
-    const pdf = await loading.promise;
-    assert.equal(pdf.numPages,2);
-    for (const number of [1,2]) {
-      const page = await pdf.getPage(number);
-      assert.deepEqual(page.view,[0,0,612,792]);
-      const text = (await page.getTextContent()).items.map(i=>i.str).join('').replace(/\s/g,'');
-      assert.match(text,/FilterMaintenance2025.2027/);
-      assert.doesNotMatch(text,/Binderdetails|Printor/);
+    for (const dated of [true, false]) {
+      if (!dated) await evaluate("range.click(); start.value=''; render()");
+      const {data} = await call('Page.printToPDF',{preferCSSPageSize:true});
+      const loading = pdfjs.getDocument({data:new Uint8Array(Buffer.from(data,'base64'))});
+      const pdf = await loading.promise;
+      assert.equal(pdf.numPages,2);
+      for (const number of [1,2]) {
+        const page = await pdf.getPage(number);
+        assert.deepEqual(page.view,[0,0,612,792]);
+        const text = (await page.getTextContent()).items.map(i=>i.str).join('').replace(/\s/g,'');
+        if (number === 1) assert.match(text,/PUBLICWORKS/);
+        assert.match(text,/FilterMaintenanceMonthlyReports/);
+        if (dated) assert.match(text,/2025.2027/);
+        else assert.doesNotMatch(text,/2025|2027|YYYY/);
+        assert.doesNotMatch(text,/Binderdetails|Printor/);
+      }
+      await loading.destroy();
     }
-    await loading.destroy();
-    await evaluate("range.click(); byId('title').value='W'.repeat(100); render()");
+    await evaluate("start.value='2025'; byId('subtitle').value=''; byId('title').value='W'.repeat(100); render()");
+    assert.equal(await evaluate('byId("coverSubtitle").textContent + byId("spineSubtitle").textContent'), '');
     assert.equal(await evaluate('byId("spineYear").textContent'),'2025');
     assert.ok(await evaluate('byId("coverTitle").getBBox().width < 530 && byId("spineTitle").getBBox().width < 580'));
     assert.deepEqual(errors, []);

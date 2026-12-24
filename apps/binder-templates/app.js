@@ -2,11 +2,15 @@
 const byId = id => document.getElementById(id);
 const form = document.querySelector('form');
 const { start, end, range, size, width } = form.elements;
-start.value = new Date().getFullYear();
+start.placeholder = 'e.g. ' + new Date().getFullYear();
 const measure = document.createElement('canvas').getContext('2d');
 
 // Coordinates are points. Wrap words and shrink until every line fits.
 function fit(group, title, x, y, available, height, maxSize, maxLines) {
+  if (!title) {
+    group.replaceChildren();
+    return;
+  }
   let lines, font;
   for (font = maxSize; font >= 3; font--) {
     measure.font = '700 ' + font + 'px Inter, sans-serif';
@@ -33,15 +37,22 @@ function render() {
   const custom = size.value === 'custom';
   byId('custom').hidden = width.disabled = !custom;
   byId('through').hidden = end.disabled = !range.checked;
-  form.querySelector('[for=start]').textContent = range.checked ? 'Start year' : 'Year';
+  start.required = range.checked;
+  form.querySelector('[for=start]').textContent = range.checked ? 'Start year' : 'Year (optional)';
   end.setCustomValidity(range.checked && end.value.length === 4 && +end.value < +start.value
     ? 'Enter an end year on or after the start year.' : '');
   const inches = custom ? Math.min(6, Math.max(.5, +width.value)) : +size.value;
   const title = byId('title').value.trim() || 'Binder Title';
-  const first = start.value || 'YYYY';
+  const subtitle = byId('subtitle').value.trim();
+  const department = byId('department').value.trim().toUpperCase();
+  const first = start.value || (range.checked ? 'YYYY' : '');
   const last = end.value || 'YYYY';
   const years = range.checked ? first + '–' + last : first;
-  fit(byId('coverTitle'), title, 306, 355, 510, 228, 60, 5);
+  fit(byId('coverDepartment'), department, 306, 180, 490, 42, 16, 2);
+  const center = years ? 355 : 416;
+  fit(byId('coverTitle'), title, 306, center - (subtitle ? 32 : 0), 510, subtitle ? 174 : 228, 60, 5);
+  fit(byId('coverSubtitle'), subtitle, 306, center + 95, 490, 65, 26, 2);
+  byId('coverRule').style.display = years ? '' : 'none';
   byId('coverYear').textContent = years;
 
   const w = inches * 72;
@@ -57,11 +68,14 @@ function render() {
   logo.setAttribute('height', mark * 1.11);
   const top = 32 + mark * 1.11;
   const stack = range.checked && inches < 2;
-  const bottom = stack ? 664 : 686;
+  const bottom = years ? (stack ? 664 : 686) : 736;
   byId('rules').setAttribute('d', [top, bottom].map(y => 'M' + w * .21 + ' ' + y + 'h' + w * .58).join(' '));
-  const label = byId('spineTitle');
+  const label = byId('spineLabel');
   label.setAttribute('transform', 'translate(' + w / 2 + ' ' + (top + bottom) / 2 + ') rotate(90)');
-  fit(label, title, 0, 0, bottom - top - 32, w * .84, 64, 3);
+  const length = bottom - top - 32;
+  const band = Math.min(w * .84, 150);
+  fit(byId('spineTitle'), title, 0, subtitle ? -band * .19 : 0, length, subtitle ? band * .6 : w * .84, 64, 3);
+  fit(byId('spineSubtitle'), subtitle, 0, band * .32, length, band * .33, 28, 2);
   fit(byId('spineYear'), stack ? [first, '–', last] : years, w / 2, (bottom + 748) / 2,
     w * .88, 756 - bottom - 16, 36, stack ? 3 : 1);
 }
