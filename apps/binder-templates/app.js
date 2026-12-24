@@ -56,6 +56,7 @@ function insertWidth() {
 }
 
 function render() {
+  document.documentElement.style.setProperty('--binder-color', byId('scheme').value);
   const cut = insertWidth();
   byId('through').hidden = end.disabled = !range.checked;
   start.required = range.checked;
@@ -90,7 +91,7 @@ function render() {
   const top = 32 + mark * 1.11;
   const stack = range.checked && inches < 1.75;
   const bottom = years ? (stack ? 664 : 686) : 736;
-  byId('rules').setAttribute('d', [top, bottom].map(y => 'M' + w * .21 + ' ' + y + 'h' + w * .58).join(' '));
+  byId('rules').setAttribute('d', [top, bottom].map(y => 'M3 ' + y + 'h' + (w - 6)).join(' '));
   const label = byId('spineLabel');
   label.setAttribute('transform', 'translate(' + w / 2 + ' ' + (top + bottom) / 2 + ') rotate(90)');
   const length = bottom - top - 32;
