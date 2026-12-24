@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Binder Templates | Northglenn Water Treatment</title>
+  <link rel="icon" href="/assets/logos/favicon.png">
+  <link rel="stylesheet" href="/apps/binder-templates/style.css">
+  <link rel="stylesheet" href="/shared/operations/theme.css?v=20261106-sopconstruction1"><link rel="stylesheet" href="/shared/operations/navigation.css?v=20261222-menu"><script src="/shared/operations/navigation.js?v=20261222-menu" defer></script><script src="/apps/binder-templates/app.js" defer></script>
+</head>
+<body data-ops-app="binder-templates">
+  <a class="skip-link" href="#main">Skip to binder details</a>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Northglenn Operations Home"><img src="/assets/logos/northglenn-horizontal.png" alt="City of Northglenn" width="300" height="69"></a>
+    <div class="facility"><strong>Water Treatment Facility</strong><span>BINDER TEMPLATES</span></div>
+    <button id="appMenuButton" data-ops-menu class="ops-apps-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="opsAppMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Apps</span></button>
+  </header>
+  <main id="main">
+    <h1>Binder Templates</h1>
+    <div class="binder-layout">
+      <form>
+        <h2>Binder details</h2>
+        <label for="title">Title</label>
+        <input id="title" placeholder="e.g. Daily Operations" required maxlength="100" pattern=".*\S.*">
+        <label for="size">Binder thickness</label>
+        <select id="size">
+          <option value="0.5">½ inch</option>
+          <option value="1">1 inch</option>
+          <option value="1.5">1½ inches</option>
+          <option value="2" selected>2 inches</option>
+          <option value="2.5">2½ inches</option>
+          <option value="3">3 inches</option>
+          <option value="4">4 inches</option>
+          <option value="5">5 inches</option>
+          <option value="6">6 inches</option>
+          <option value="custom">Custom width</option>
+        </select>
+        <div id="custom" hidden>
+          <label for="width">Insert width (inches)</label>
+          <input type="number" id="width" min=".5" max="6" step="any" required disabled value="2">
+        </div>
+        <div class="years">
+          <div><label for="start">Year</label><input id="start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" required></div>
+          <div id="through" hidden><label for="end">End year</label><input id="end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" required disabled></div>
+        </div>
+        <label class="check"><input id="range" type="checkbox"> Use a year range</label>
+        <button type="submit">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9V3h12v6M6 18H2V9h20v9h-4M6 14h12v7H6zM17 12h2"/></svg>
+          Print or save PDF
+        </button>
+        <p>Print two single-sided Letter sheets at <strong>100% scale</strong>. Trim the spine along the dashed lines.</p>
+      </form>
+      <section aria-label="Live preview">
+        <div class="heading"><h2>Preview</h2><span>US Letter · 2 pages</span></div>
+        <div class="papers">
+          <figure>
+            <svg id="cover" viewBox="0 0 612 792" role="img" aria-label="Front cover">
+              <image href="/assets/logos/northglenn-horizontal.png" x="161" y="80" width="290" height="67"/>
+              <text x="306" y="180" font-size="15" letter-spacing="2.5">WATER TREATMENT FACILITY</text>
+              <g id="coverTitle"></g>
+              <path stroke="#82bc41" stroke-width="5" d="M260 499h92"/>
+              <text id="coverYear" x="306" y="574" font-size="43" fill="#00677f"></text>
+              <g fill="none" stroke-width="5">
+                <path stroke="#82bc41" d="M40 709C245 591 362 783 572 673"/>
+                <path stroke="#00859b" d="M40 722C245 604 362 796 572 686"/>
+                <path stroke="#00677f" d="M40 735C245 617 362 809 572 699"/>
+              </g>
+            </svg>
+            <figcaption>Cover · 8.5 × 11 in</figcaption>
+          </figure>
+          <figure>
+            <svg id="spine" role="img" aria-label="Spine insert">
+              <image href="/assets/logos/logo-square.png" id="logo"/>
+              <path id="rules" stroke="#82bc41" stroke-width="3"/>
+              <g id="spineTitle"></g>
+              <g id="spineYear" fill="#00677f"></g>
+              <rect width="100%" height="100%" fill="none" stroke="#53636a" stroke-dasharray="5 5" stroke-width="1.5"/>
+            </svg>
+            <figcaption>Spine<span id="dimensions"></span></figcaption>
+          </figure>
+        </div>
+        <p>Measure the spine pocket for a snug fit. Choose Custom width if it differs from the binder thickness.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

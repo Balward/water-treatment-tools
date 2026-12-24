@@ -9,12 +9,12 @@ assert.equal(await evaluate('getComputedStyle(document.querySelector(".app-butto
 harness.serveLegacyHome=false;
 assert.ok(await evaluate('fetch("/",{cache:"force-cache"}).then(r=>r.text()).then(text=>text.includes("Cached Legacy Home"))'),'Regression setup has cached old HTML');
 await call('Page.navigate',{url:'http://127.0.0.1:8782/?v=operations-home-20261021'});
-for(let i=0;i<100;i++){if(await evaluate('document.readyState==="complete"&&document.querySelectorAll(".app-card").length===14'))break;await new Promise(r=>setTimeout(r,50));}
-assert.equal(await evaluate('document.querySelectorAll(".app-card").length'),14);
+for(let i=0;i<100;i++){if(await evaluate('document.readyState==="complete"&&document.querySelectorAll(".app-card").length===15'))break;await new Promise(r=>setTimeout(r,50));}
+assert.equal(await evaluate('document.querySelectorAll(".app-card").length'),15);
 assert.equal(await evaluate('document.querySelectorAll(".app-card.is-under-construction").length'),0);
 assert.equal(await evaluate('document.querySelector("[data-category=water] .nav-count").textContent'),'6');
 const dailyLinks=()=>evaluate('[...document.querySelectorAll(".ops-app-menu-group:first-of-type a:not([hidden])")].map(a=>a.dataset.opsDestination)');
-const daily=['inventory','equipment','tank-inspections'];
+const daily=['inventory','equipment','tank-inspections','binder-templates'];
 assert.deepEqual(await dailyLinks(),daily);
 assert.deepEqual(await evaluate('[...document.querySelectorAll(".category-operations .app-card")].map(a=>a.dataset.app)'),daily);
 await evaluate('document.getElementById("toolSearch").value="chemical ledger";document.getElementById("toolSearch").dispatchEvent(new Event("input"))');
@@ -23,7 +23,7 @@ await evaluate('document.getElementById("showConstruction").click()');
 assert.equal(await evaluate('document.querySelector(".app-card").dataset.app'),'chemical-ledger');
 await evaluate('document.getElementById("resetFilters").click()');
 await evaluate('document.fonts.ready');assert.ok(await evaluate('document.fonts.check("16px Inter")&&getComputedStyle(document.body).fontFamily.startsWith("Inter")'));
-assert.equal(await evaluate('document.querySelectorAll(".app-card").length'),19);assert.ok(await evaluate('document.querySelector(".ops-app-menu-home").href.includes("v=operations-home-20261021")'));assert.ok(await evaluate('[...document.querySelectorAll("link[rel=stylesheet]")].some(link=>link.href.includes("operations-home.css"))'));
+assert.equal(await evaluate('document.querySelectorAll(".app-card").length'),20);assert.ok(await evaluate('document.querySelector(".ops-app-menu-home").href.includes("v=operations-home-20261021")'));assert.ok(await evaluate('[...document.querySelectorAll("link[rel=stylesheet]")].some(link=>link.href.includes("operations-home.css"))'));
 assert.ok(await evaluate('[...document.images].every(image=>image.complete&&image.naturalWidth>0)'));
 assert.equal(await evaluate('document.querySelector(".app-card[data-app=inventory]").href'),'https://inventory.gibbhub.io/');
 assert.equal(await evaluate('document.querySelector(".app-card[data-app=equipment]").pathname'),'/live-operations-dashboard/');
@@ -38,7 +38,7 @@ assert.equal(await evaluate('document.body.textContent.includes("Design Preview"
 await evaluate('document.querySelector("[data-category=water]").click()');assert.equal(await evaluate('document.querySelectorAll(".app-card").length'),8);
 await evaluate('document.getElementById("toolSearch").value="hydrometer";document.getElementById("toolSearch").dispatchEvent(new Event("input"))');assert.equal(await evaluate('document.querySelectorAll(".app-card").length'),1);
 await evaluate('document.getElementById("toolSearch").value="not-a-real-tool";document.getElementById("toolSearch").dispatchEvent(new Event("input"))');assert.equal(await evaluate('document.getElementById("emptyState").hidden'),false);
-await evaluate('document.getElementById("resetEmpty").click()');assert.equal(await evaluate('document.querySelectorAll(".app-card").length'),19);
+await evaluate('document.getElementById("resetEmpty").click()');assert.equal(await evaluate('document.querySelectorAll(".app-card").length'),20);
 fs.mkdirSync(path.resolve('preview'),{recursive:true});
 for(const [name,width,height]of [['desktop',1440,1000],['mobile',390,844],['small',320,800]]){
  await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
@@ -47,7 +47,7 @@ for(const [name,width,height]of [['desktop',1440,1000],['mobile',390,844],['smal
  if(name!=='small'){const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width,height:await evaluate('document.documentElement.scrollHeight'),scale:1}});fs.writeFileSync(path.resolve('preview/operations-home-'+name+'.png'),Buffer.from(shot.data,'base64'));}
  await evaluate('document.querySelector("[data-ops-menu]").click()');assert.ok(await evaluate('document.getElementById("opsAppMenu").open'));
  assert.equal(await evaluate('document.querySelector(".ops-app-menu [aria-current=page]").dataset.opsDestination'),'home');
- assert.equal(await evaluate('document.querySelectorAll(".ops-app-menu [data-ops-destination]").length'),22);
+ assert.equal(await evaluate('document.querySelectorAll(".ops-app-menu [data-ops-destination]").length'),23);
  assert.deepEqual(await dailyLinks(),[...daily,'rounds','project-board','sops']);
  assert.ok(await evaluate('document.querySelector(".ops-construction-toggle input").checked'));
  await evaluate('document.querySelector(".ops-construction-toggle input").click()');
@@ -83,5 +83,5 @@ await evaluate('(()=>{const slider=document.getElementById("alum");slider.value=
 assert.notEqual(await evaluate('document.getElementById("settled").textContent'),originalReading);
 await evaluate('document.querySelector("[data-ops-menu]").click()');
 assert.equal(await evaluate('document.querySelector(".ops-app-menu [aria-current=page]").dataset.opsDestination'),'digital-twin');
-assert.equal(errors.length,0,JSON.stringify(errors));console.log('Operations Home cached-HTML migration and normal checks passed: 19 applications, correct inventory/equipment/digital twin/chemical ledger destinations, shared font and menu, search/filter/reset, desktop/mobile/320px layouts, no runtime errors.');
+assert.equal(errors.length,0,JSON.stringify(errors));console.log('Operations Home cached-HTML migration and normal checks passed: 20 applications, correct inventory/equipment/digital twin/chemical ledger destinations, shared font and menu, search/filter/reset, desktop/mobile/320px layouts, no runtime errors.');
 }finally{await harness.close();}})().catch(e=>{console.error(e);process.exitCode=1});

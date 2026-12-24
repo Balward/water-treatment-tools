@@ -6,6 +6,7 @@
     {id:'inventory',category:'operations',name:'Supply Inventory',description:'Count supplies, check PAR levels, and manage your order list.',icon:'box',external:'https://inventory.gibbhub.io/'},
     {id:'equipment',category:'operations',name:'Equipment Status Board',description:'Check equipment availability and share operating notes.',icon:'board',path:'/live-operations-dashboard/'},
     {id:'tank-inspections',category:'operations',name:'Storage Tank Inspection Photos',description:'Upload tank photos by inspection date and download the complete inspection.',icon:'waterTower',path:'/tank-inspections/'},
+    {id:'binder-templates',category:'operations',name:'Binder Templates',description:'Print a matching cover and spine insert for a binder.',icon:'book',path:'/binder-templates/'},
     {id:'rounds',category:'operations',status:'Under Construction',name:'Plant Rounds',description:'Record AM and PM checks, compare readings, and share daily handoff notes.',icon:'board',path:'/plant-rounds/'},
     {id:'project-board',category:'operations',status:'Under Construction',name:'Project Board',description:'Track personal projects by stage and plant location.',icon:'board',path:'/project-board/'},
     {id:'sops',category:'operations',status:'Under Construction',name:'SOP Library',description:'Find and view procedures, or create and edit SOPs.',icon:'book',path:'/sop-creator/library.html'},

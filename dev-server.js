@@ -43,6 +43,7 @@ const ROUTES = {
     '/dashboard/': '/apps/dashboard/dashboard.html',
     
     // App routes
+    '/binder-templates/': '/apps/binder-templates/index.html',
     '/tank-inspections/': '/apps/tank-inspections/index.html',
     '/plant-rounds/': '/apps/plant-rounds/index.html',
     '/operations-management/': '/apps/operations-management/index.html',

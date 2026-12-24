@@ -1,0 +1,45 @@
+* { box-sizing: border-box }
+body { margin: 0; background: var(--ops-color-canvas); color: #183744; font-size: 14px }
+.skip-link:not(:focus) { position: absolute; left: -9999px }
+main { width: min(1120px, 94%); margin: 32px auto }
+h1 { font-size: var(--ops-size-title); letter-spacing: -.04em; margin: 0 0 22px }
+h2 { font-size: 20px; margin: 0 }
+.binder-layout { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start }
+form, section { background: white; padding: 26px; border: 1px solid #cad7dc; border-radius: 12px; min-width: 0 }
+label { display: block; font-weight: 600; margin: 20px 0 7px }
+form input, form select, form button { width: 100%; min-width: 0; height: 46px; padding: 0 12px; border-radius: 6px; border: 1px solid #97adb6; background: white; font-size: 16px; color: inherit }
+form button, select, .check { cursor: pointer }
+form button, .check, .years, .heading { display: flex; align-items: center; gap: 10px }
+.years > div { flex: 1; min-width: 0 }
+.check { margin: 16px 0 26px; font-weight: 500 }
+.check input { margin: 0; width: 19px; height: 19px; accent-color: #00677f }
+form button { justify-content: center; background: #00677f; color: white; font-weight: 600; border: none }
+form button:hover { background: #004c60 }
+p, .heading span { color: #526975; font-size: 13px; line-height: 1.55 }
+p { margin: 16px 0 0 }
+.heading { justify-content: space-between; flex-wrap: wrap }
+.papers { display: flex; justify-content: center; align-items: start; gap: 7%; background: #e9f0f3; margin-top: 18px; padding: 26px 10% 68px 6%; border-radius: 8px }
+figure { margin: 0; position: relative; min-width: 0 }
+figure:first-child { width: 365px }
+figure:last-child { width: calc(365px * var(--ratio)); margin-top: 0 }
+figure svg { display: block; width: 100%; background: white; box-shadow: 0 3px 10px #143a5026; font-family: Inter, sans-serif; font-weight: 700; text-anchor: middle; fill: #173d50 }
+figcaption { position: absolute; top: calc(100% + 11px); left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 600; white-space: nowrap; text-align: center }
+#dimensions { display: block; font-size: 11px }
+@media(max-width: 850px) {
+  .binder-layout { grid-template-columns: 1fr; gap: 16px }
+  main { max-width: 660px; margin: 20px auto }
+  form, section { padding: 18px }
+  .papers { padding-right: 14% }
+}
+@page { size: letter portrait; margin: 0 }
+@media print {
+  html, body, main, .binder-layout, section, .papers, figure {
+    display: block; margin: 0; padding: 0; width: auto; max-width: none; background: white; border: none;
+  }
+  body > :not(main), h1, form, .heading, figcaption, p { display: none !important }
+  .papers figure { width: 8.5in; height: 11in }
+  figure + figure { break-before: page; padding-top: .25in }
+  figure svg { box-shadow: none; print-color-adjust: exact }
+  #cover { height: 11in }
+  #spine { width: var(--width); height: 10.5in; margin: auto }
+}

@@ -1,0 +1,58 @@
+const assert = require('node:assert/strict');
+const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs');
+
+(async () => {
+  const live = process.argv.includes('--live');
+  const browser = await (live ? launchBrowser() : createBrowserCheck());
+  const { call, evaluate, errors } = browser;
+  try {
+    await call('Page.navigate', { url: live ? 'https://water.gibbhub.io/binder-templates/' :
+      'http://127.0.0.1:8782/apps/binder-templates/index.html' });
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (await evaluate('document.readyState==="complete" && !!document.querySelector("#spineTitle text")')) break;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    await evaluate('document.fonts.ready');
+    assert.equal(await evaluate('form.checkValidity()'), false);
+    await evaluate(`byId('title').value='Filter Maintenance';
+      start.value='2025'; range.click(); end.value='2024'; render()`);
+    assert.equal(await evaluate('form.checkValidity()'), false);
+    await evaluate("end.value='2027'; render()");
+    assert.equal(await evaluate('form.checkValidity()'), true);
+    assert.equal(await evaluate('byId("coverYear").textContent'), '2025–2027');
+    for (const viewport of [1280, 320]) {
+      await call('Emulation.setDeviceMetricsOverride', {width: viewport, height: 960, deviceScaleFactor: 1, mobile: false});
+      for (const value of ['2','0.5','6','custom']) {
+        await evaluate(`size.value='${value}';width.value='1.125';render()`);
+        assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'));
+        if (process.env.BINDER_PREVIEW && value === '2') {
+          const shot = await call('Page.captureScreenshot', {format:'png', captureBeyondViewport:true});
+          require('node:fs').writeFileSync('preview/binder-' + viewport + '.png', Buffer.from(shot.data,'base64'));
+        }
+        await call('Emulation.setEmulatedMedia', {media:'print'});
+        const [w,h] = await evaluate('[byId("spine").getBoundingClientRect().width,byId("spine").getBoundingClientRect().height]');
+        assert.equal(w, (value === 'custom' ? 1.125 : Number(value)) * 96);
+        assert.equal(h, 1008);
+        await call('Emulation.setEmulatedMedia', {media:''});
+      }
+    }
+    const {data} = await call('Page.printToPDF',{preferCSSPageSize:true});
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const loading = pdfjs.getDocument({data:new Uint8Array(Buffer.from(data,'base64'))});
+    const pdf = await loading.promise;
+    assert.equal(pdf.numPages,2);
+    for (const number of [1,2]) {
+      const page = await pdf.getPage(number);
+      assert.deepEqual(page.view,[0,0,612,792]);
+      const text = (await page.getTextContent()).items.map(i=>i.str).join('').replace(/\s/g,'');
+      assert.match(text,/FilterMaintenance2025.2027/);
+      assert.doesNotMatch(text,/Binderdetails|Printor/);
+    }
+    await loading.destroy();
+    await evaluate("range.click(); byId('title').value='W'.repeat(100); render()");
+    assert.equal(await evaluate('byId("spineYear").textContent'),'2025');
+    assert.ok(await evaluate('byId("coverTitle").getBBox().width < 530 && byId("spineTitle").getBBox().width < 580'));
+    assert.deepEqual(errors, []);
+    console.log('Binder preview, form validation, dimensions and two Letter pages passed.');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });
