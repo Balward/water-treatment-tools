@@ -127,3 +127,21 @@
 .library-page #library-count{margin:0}.library-page #library-status:empty{display:none}.library-page .site-header svg{width:22px;height:22px}.library-page .library-grid{display:block}.library-page .library-empty{grid-column:1/-1}.library-page #clear-library-filters{grid-column:1/-1;justify-self:end}
 
 @media(max-width:800px){.library-page .filters>.sort-field{grid-column:1/-1}}
+
+#sop-contents { display: none; }
+.library-page #writing-guide-button span { display: inline; }
+@media (max-width: 720px) {
+  .library-page-heading .toolbar-actions > * { flex: 1 1 100%; justify-content: center; }
+}
+@media print {
+  .library-page #library > #sop-contents { display: block !important; color: #142d40; font: 11pt/1.35 Arial, sans-serif; }
+  #sop-contents p { margin: 0 0 6pt; font-size: 10pt; }
+  #sop-contents h1 { margin: 0; font-size: 21pt; }
+  #sop-contents h2 { margin: 3pt 0 16pt; font-size: 15pt; color: #00677f; }
+  #sop-contents table { width: 100%; border-collapse: collapse; text-align: left; }
+  #sop-contents tr { break-inside: avoid; }
+  #sop-contents th { border-bottom: 1.5pt solid #00677f; }
+  #sop-contents td { border-bottom: .5pt solid #b8c6cf; overflow-wrap: anywhere; }
+  #sop-contents :is(th,td) { padding: 6pt 0; vertical-align: top; }
+  #sop-contents :is(th,td):last-child { width: 1.45in; white-space: nowrap; text-align: right; }
+}

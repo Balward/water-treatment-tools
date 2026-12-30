@@ -241,7 +241,7 @@ const {launchBrowser,removeTemporaryDirectory}=require('./lib/browser-check.cjs'
     assert.equal((await fetch(base+'/api/sops/'+overdue.id,{method:'PUT',headers:{'Content-Type':'application/json',Origin:base},body:JSON.stringify(overdue)})).status,200);
     await evaluate('document.getElementById("library-button").click()');await until('!!document.querySelector(".needs-review")');
     assert.equal(await evaluate(`document.querySelector('[data-open="${overdue.id}"]').closest('.library-card').querySelector('.needs-review').textContent`),'Needs Review');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".library-page-heading .toolbar-actions a,.library-page-heading .toolbar-actions button")].map(element=>element.textContent.trim())'),['Import SOP','+ New SOP'],'The landing toolbar offers import with New SOP at the end');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".library-page-heading .toolbar-actions a,.library-page-heading .toolbar-actions button")].map(element=>element.textContent.trim())'),['How to Write an SOP','Print Table of Contents','Import SOP','+ New SOP'],'The landing toolbar offers import with New SOP at the end');
     assert.ok(await evaluate('![...document.getElementById("library-sort").options].some(option=>option.value==="tags")'),'Tag sorting is removed');
     assert.deepEqual(await evaluate('[...document.getElementById("library-sort").options].map(option=>option.value)'),['title','title-desc','review','revised','saved'],'Related sort choices are grouped together');
     for(const width of [1440,1024,800,390,320]){
@@ -306,6 +306,19 @@ const {launchBrowser,removeTemporaryDirectory}=require('./lib/browser-check.cjs'
     await input('#delete-sop-confirmation','DELETE');assert.equal(await evaluate('document.getElementById("confirm-delete-sop").disabled'),false);
     await evaluate('document.getElementById("cancel-delete-sop").click()');assert.equal((await fetch(base+'/api/sops/'+mobileDoc.id)).status,200,'Cancel keeps the SOP');
     await evaluate(`document.querySelector('[data-delete="${mobileDoc.id}"]').click()`);assert.equal(await evaluate('document.getElementById("delete-sop-confirmation").value'),'');
+    await evaluate('document.getElementById("writing-guide-button").click()');
+    assert.ok(await evaluate('document.querySelector("#writing-guide-dialog[open]").textContent.includes("Substeps")'));
+    await evaluate('document.querySelector("#writing-guide-dialog .confirm-actions button").click()');
+    await input('#library-search','no matches for this search');
+    await evaluate('window.print=()=>window.printRequested=true;document.getElementById("print-contents").click()');
+    await until('window.printRequested');
+    const titles=(await (await fetch(base+'/api/sops')).json()).map(item=>item.title).sort((a,b)=>a.localeCompare(b));
+    assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#contents-rows td:first-child"),cell=>cell.textContent)'),titles);
+    await call('Emulation.setEmulatedMedia',{media:'print'});
+    assert.ok(await evaluate('document.getElementById("sop-contents").offsetWidth>0&&!document.getElementById("library-list").offsetWidth'));
+    assert.ok(Buffer.from((await call('Page.printToPDF',{preferCSSPageSize:true})).data,'base64').length>5000);
+    await call('Emulation.setEmulatedMedia',{media:''});
+    await evaluate('document.getElementById("clear-library-filters").click()');
     const beforeDelete=await(await fetch(base+'/api/sops/'+mobileDoc.id)).json();await fetch(base+'/api/sops/'+mobileDoc.id,{method:'PUT',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({...beforeDelete,title:'Changed SOP Title'})});
     await input('#delete-sop-confirmation','DELETE');await evaluate('document.getElementById("confirm-delete-sop").click()');await until('document.getElementById("delete-sop-error").textContent.includes("changed")');
     assert.ok(await evaluate('document.getElementById("delete-sop-dialog").open'));
@@ -313,6 +326,7 @@ const {launchBrowser,removeTemporaryDirectory}=require('./lib/browser-check.cjs'
     await evaluate(`document.querySelector('[data-delete="${mobileDoc.id}"]').click()`);assert.equal(await evaluate('document.getElementById("delete-sop-title").textContent'),'Changed SOP Title');
     await call('Emulation.setDeviceMetricsOverride',{width:320,height:844,deviceScaleFactor:1,mobile:true});assert.ok(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'));
     await input('#delete-sop-confirmation','DELETE');await evaluate('document.getElementById("confirm-delete-sop").click()');await until('!document.getElementById("delete-sop-dialog").open');
+    assert.equal(await evaluate('document.getElementById("contents-rows").rows.length'),titles.length-1);
     assert.equal((await fetch(base+'/api/sops/'+mobileDoc.id)).status,404);assert.equal(await evaluate(`!!document.querySelector('[data-delete="${mobileDoc.id}"]')`),false);
     assert.equal((await fetch(base+'/api/sops/'+saved.id)).status,200,'Deleting one SOP preserves other SOPs');
     assert.deepEqual(browser.errors,[]);console.log('SOP browser passed: saved mobile photo layouts, annual reviews, live preview, steps, photos, recovery, library, conflicts, mobile/desktop layouts, and print/PDF.');

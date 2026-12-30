@@ -12,10 +12,15 @@
   if(model.tags.includes(query.get('tag'))||query.get('tag')==='__untagged')$('library-tag').value=query.get('tag');
   if(['saved','title','title-desc','review','revised'].includes(query.get('sort')))$('library-sort').value=query.get('sort');
   if(['review','current'].includes(query.get('review')))$('library-review').value=query.get('review');
+  const title=(a,b)=>a.title.localeCompare(b.title);
+  function renderContents(){
+    $('contents-rows').innerHTML=library.slice().sort(title).map(item=>
+      '<tr><td>'+escape(item.title)+'</td><td>'+date(item.revisedDate)+'</td></tr>'
+    ).join('');
+  }
   function render(){
     const search=$('library-search').value.trim().toLowerCase(),tag=$('library-tag').value,sort=$('library-sort').value,review=$('library-review').value;
     const matches=library.filter(item=>[item.title,item.team,...(item.tags||[])].some(value=>String(value||'').toLowerCase().includes(search))&&(!tag||(tag==='__untagged'?!(item.tags||[]).length:(item.tags||[]).includes(tag)))&&(!review||model.reviewStatus(item).needsReview===(review==='review')));
-    const title=(a,b)=>a.title.localeCompare(b.title);
     matches.sort((a,b)=>sort==='title'?title(a,b):sort==='title-desc'?title(b,a):sort==='review'?Number(model.reviewStatus(b).needsReview)-Number(model.reviewStatus(a).needsReview)||title(a,b):sort==='revised'?(b.revisedDate||'').localeCompare(a.revisedDate||'')||title(a,b):b.updatedAt.localeCompare(a.updatedAt)||title(a,b));
     $('library-count').textContent=matches.length+(matches.length===library.length?' SOPs':' of '+library.length+' SOPs');
     $('review-shortcut').innerHTML=icons.warning+library.filter(item=>model.reviewStatus(item).needsReview).length+' Need Review';
@@ -28,11 +33,19 @@
   }
 
   async function load(){
-    if(loading)return;loading=true;$('library-status').textContent='Loading SOPs…';
-    try{const response=await fetch('/api/sops',{cache:'no-store'});if(!response.ok)throw Error('Unable to load your SOPs. Reload the page to try again.');const records=await response.json();if(!Array.isArray(records))throw Error('The SOP library response was unavailable. Reload the page to try again.');library=records;render();$('library-status').textContent='';}
+    if(loading)return;loading=true;$('print-contents').disabled=true;$('library-status').textContent='Loading SOPs…';
+    try{const response=await fetch('/api/sops',{cache:'no-store'});if(!response.ok)throw Error('Unable to load your SOPs. Reload the page to try again.');const records=await response.json();if(!Array.isArray(records))throw Error('The SOP library response was unavailable. Reload the page to try again.');library=records;renderContents();render();$('library-status').textContent='';return true;}
     catch(error){$('library-status').textContent=error.message;}
-    finally{loading=false;}
+    finally{loading=false;$('print-contents').disabled=false;}
   }
+  $('print-contents').onclick=async()=>{
+    if(!await load())return;
+    if(!library.length){
+      $('library-status').textContent='Save an SOP before printing the table of contents.';
+      return;
+    }
+    window.print();
+  };
   $('library-search').oninput=render;$('library-tag').onchange=render;$('library-sort').onchange=render;$('library-review').onchange=render;
   $('clear-library-filters').onclick=()=>{$('library-search').value='';$('library-tag').value='';$('library-review').value='';render();};
   document.querySelectorAll('[data-layout-choice]').forEach(button=>button.onclick=()=>{layout=button.dataset.layoutChoice;try{localStorage.setItem('sop-library-layout',layout);}catch{}render();});
@@ -52,7 +65,7 @@
     try{
       const response=await fetch('/api/sops/'+encodeURIComponent(target.id),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmation:'DELETE',title:target.title,updatedAt:target.updatedAt})});
       if(!response.ok){const error=await response.json().catch(()=>({}));throw Error(error.error||'Unable to delete this SOP. Please try again.');}
-      library=library.filter(item=>item.id!==target.id);render();$('delete-sop-dialog').close();$('library-status').textContent='Deleted SOP: '+target.title;$('library-search').focus();
+      library=library.filter(item=>item.id!==target.id);renderContents();render();$('delete-sop-dialog').close();$('library-status').textContent='Deleted SOP: '+target.title;$('library-search').focus();
     }catch(error){$('delete-sop-error').textContent=error.message;}
     finally{deleting=false;$('cancel-delete-sop').disabled=false;$('delete-sop-confirmation').disabled=false;$('confirm-delete-sop').disabled=$('delete-sop-confirmation').value!=='DELETE';}
   };
