@@ -46,8 +46,8 @@ figcaption { position: absolute; top: calc(100% + 11px); left: 50%; transform: t
   }
   body > :not(main), h1, form, .heading, figcaption, p { display: none !important }
   .papers figure { width: 8.5in; height: 11in }
-  figure + figure { break-before: page; padding-top: .25in }
+  figure + figure { break-before: page }
   figure svg { box-shadow: none; print-color-adjust: exact }
   #cover { height: 11in }
-  #spine { width: var(--width); height: 10.5in; margin: auto }
+  #spine { width: var(--width); height: 11in; margin: auto }
 }

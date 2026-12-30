@@ -81,19 +81,19 @@ function render() {
   byId('coverYear').textContent = years;
 
   const w = inches * 72;
-  byId('spine').setAttribute('viewBox', '0 0 ' + w + ' 756');
+  byId('spine').setAttribute('viewBox', '0 0 ' + w + ' 792');
   document.documentElement.style.setProperty('--width', inches + 'in');
-  document.documentElement.style.setProperty('--ratio', w / 756 * 792 / 612);
-  byId('dimensions').textContent = cut === null ? 'Sample' : inches + ' × 10.5 in';
+  document.documentElement.style.setProperty('--ratio', w / 612);
+  byId('dimensions').textContent = cut === null ? 'Sample' : inches + ' × 11 in';
   const mark = Math.min(w * .8, 110);
   const logo = byId('logo');
   logo.setAttribute('x', (w - mark) / 2);
-  logo.setAttribute('y', 16);
+  logo.setAttribute('y', 34);
   logo.setAttribute('width', mark);
   logo.setAttribute('height', mark * 1.11);
-  const top = 32 + mark * 1.11;
+  const top = 50 + mark * 1.11;
   const stack = range.checked && inches < 1.75;
-  const bottom = years ? (stack ? 664 : 686) : 736;
+  const bottom = years ? (stack ? 682 : 704) : 754;
   byId('rules').setAttribute('d', [top, bottom].map(y => 'M3 ' + y + 'h' + (w - 6)).join(' '));
   const label = byId('spineLabel');
   label.setAttribute('transform', 'translate(' + w / 2 + ' ' + (top + bottom) / 2 + ') rotate(90)');
@@ -101,8 +101,8 @@ function render() {
   const band = Math.min(w * .84, 150);
   fit(byId('spineTitle'), title, 0, subtitle ? -band * .19 : 0, length, subtitle ? band * .6 : w * .84, 64, 3);
   fit(byId('spineSubtitle'), subtitle, 0, band * .32, length, band * .33, 28, 2);
-  fit(byId('spineYear'), stack ? [first, '–', last] : years, w / 2, (bottom + 748) / 2,
-    w * .88, 756 - bottom - 16, 36, stack ? 3 : 1);
+  fit(byId('spineYear'), stack ? [first, '–', last] : years, w / 2, (bottom + 766) / 2,
+    w * .88, 774 - bottom - 16, 36, stack ? 3 : 1);
 }
 
 size.addEventListener('input', () => { width.value = ''; });

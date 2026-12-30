@@ -39,8 +39,13 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
         await call('Emulation.setEmulatedMedia', {media:'print'});
         const [w,h] = await evaluate('[byId("spine").getBoundingClientRect().width,byId("spine").getBoundingClientRect().height]');
         assert.equal(w, cut * 96);
-        assert.equal(await evaluate('byId("dimensions").textContent'), cut + ' × 10.5 in');
-        assert.equal(h, 1008);
+        assert.equal(await evaluate('byId("dimensions").textContent'), cut + ' × 11 in');
+        assert.equal(h, 11 * 96);
+        assert.deepEqual(await evaluate(`[...document.querySelectorAll('#cutLines line')].map(line => {
+          const box = line.getBoundingClientRect();
+          const sheet = line.closest('figure').getBoundingClientRect();
+          return [box.x - sheet.x, box.y - sheet.y, box.width, box.height];
+        })`), [(816 - w) / 2, (816 + w) / 2].map(x => [x, 0, 0, h]));
         await call('Emulation.setEmulatedMedia', {media:''});
       }
     }
@@ -87,7 +92,7 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
     await evaluate("size.value='pocket'; size.dispatchEvent(new Event('input',{bubbles:true}))");
     assert.equal(await evaluate('form.checkValidity()'), false);
     await evaluate("width.value='2.5';render()");
-    assert.equal(await evaluate('byId("dimensions").textContent'), '2.375 × 10.5 in');
+    assert.equal(await evaluate('byId("dimensions").textContent'), '2.375 × 11 in');
     assert.deepEqual(errors, []);
     console.log('Binder preview, form validation, dimensions and two Letter pages passed.');
   } finally { await browser.close(); }
