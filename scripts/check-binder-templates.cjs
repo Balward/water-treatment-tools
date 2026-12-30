@@ -44,6 +44,8 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
         await call('Emulation.setEmulatedMedia', {media:''});
       }
     }
+    // Switching back from print media can recreate the document's font faces.
+    await evaluate('document.fonts.ready');
     assert.ok(await evaluate('[...document.fonts].some(face => face.family === "Carlito" && face.status === "loaded")'));
     assert.doesNotMatch(await evaluate('document.body.innerText'), /Aptos|Carlito/i);
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
