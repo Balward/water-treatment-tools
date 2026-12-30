@@ -44,9 +44,8 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
         await call('Emulation.setEmulatedMedia', {media:''});
       }
     }
-    assert.ok(await evaluate('[...document.querySelectorAll(".papers text")].every(node => getComputedStyle(node).fontFamily.startsWith("Aptos"))'));
-    const hasAptos = await evaluate('byId("fontNote").hidden');
-    console.log('Aptos available:', hasAptos);
+    assert.ok(await evaluate('[...document.fonts].some(face => face.family === "Carlito" && face.status === "loaded")'));
+    assert.doesNotMatch(await evaluate('document.body.innerText'), /Aptos|Carlito/i);
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
     const colors = ['#00667d', '#81c342', '#fdb414'];
     assert.deepEqual(await evaluate('Array.from(byId("scheme").options, option => option.value)'), colors);
@@ -63,11 +62,9 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
         const page = await pdf.getPage(number);
         assert.deepEqual(page.view,[0,0,612,792]);
         const ops = await page.getOperatorList();
-        if (hasAptos) {
-          const fonts = ops.argsArray.filter((_, i) => ops.fnArray[i] === pdfjs.OPS.setFont)
-            .map(([id]) => page.commonObjs.get(id).name);
-          assert.ok(fonts.length && fonts.every(name => /Aptos/i.test(name)), JSON.stringify(fonts));
-        }
+        const fonts = ops.argsArray.filter((_, i) => ops.fnArray[i] === pdfjs.OPS.setFont)
+          .map(([id]) => page.commonObjs.get(id).name);
+        assert.ok(fonts.length && fonts.every(name => /Carlito/i.test(name)), JSON.stringify(fonts));
         const strokes = ops.argsArray.filter((_, i) => ops.fnArray[i] === pdfjs.OPS.setStrokeRGBColor);
         assert.ok(strokes.some(args => args[0] === color), JSON.stringify(strokes));
         const fills = ops.argsArray.filter((_, i) => ops.fnArray[i] === pdfjs.OPS.setFillRGBColor);

@@ -6,8 +6,6 @@ start.placeholder = 'e.g. ' + new Date().getFullYear();
 const measure = document.createElement('canvas').getContext('2d');
 
 const artworkFont = getComputedStyle(byId('cover')).fontFamily;
-new FontFace('AptosCheck', 'local("Aptos Bold"), local("Aptos-Bold")').load()
-  .catch(() => { byId('fontNote').hidden = false; });
 
 // Coordinates are points. Wrap words and shrink until every line fits.
 function fit(group, title, x, y, available, height, maxSize, maxLines) {
@@ -109,8 +107,9 @@ function render() {
 
 size.addEventListener('input', () => { width.value = ''; });
 form.addEventListener('input', render);
-form.addEventListener('submit', event => {
+form.addEventListener('submit', async event => {
   event.preventDefault();
+  await document.fonts.ready;
   render();
   window.print();
 });
