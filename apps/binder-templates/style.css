@@ -24,7 +24,7 @@ p { margin: 16px 0 0 }
 figure { margin: 0; position: relative; min-width: 0 }
 figure:first-child { width: 365px }
 figure:last-child { width: calc(365px * var(--ratio)); margin-top: 0 }
-figure svg { display: block; width: 100%; background: white; box-shadow: 0 3px 10px #143a5026; font-family: Inter, sans-serif; font-weight: 700; text-anchor: middle; fill: #173d50 }
+figure svg { display: block; width: 100%; background: white; box-shadow: 0 3px 10px #143a5026; font-family: Aptos, Calibri, Inter, sans-serif; font-weight: 700; text-anchor: middle; fill: #173d50 }
 figcaption { position: absolute; top: calc(100% + 11px); left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 600; white-space: nowrap; text-align: center }
 #dimensions { display: block; font-size: 11px }
 @media(max-width: 850px) {

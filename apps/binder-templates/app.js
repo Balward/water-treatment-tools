@@ -5,6 +5,10 @@ const { start, end, range, size, width } = form.elements;
 start.placeholder = 'e.g. ' + new Date().getFullYear();
 const measure = document.createElement('canvas').getContext('2d');
 
+const artworkFont = getComputedStyle(byId('cover')).fontFamily;
+new FontFace('AptosCheck', 'local("Aptos Bold"), local("Aptos-Bold")').load()
+  .catch(() => { byId('fontNote').hidden = false; });
+
 // Coordinates are points. Wrap words and shrink until every line fits.
 function fit(group, title, x, y, available, height, maxSize, maxLines) {
   if (!title) {
@@ -13,7 +17,7 @@ function fit(group, title, x, y, available, height, maxSize, maxLines) {
   }
   let lines, font;
   for (font = maxSize; font >= 3; font--) {
-    measure.font = '700 ' + font + 'px Inter, sans-serif';
+    measure.font = '700 ' + font + 'px ' + artworkFont;
     lines = Array.isArray(title) ? title : [''];
     for (const word of Array.isArray(title) ? [] : title.split(/\s+/)) {
       const next = (lines.at(-1) + ' ' + word).trim();

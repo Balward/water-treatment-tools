@@ -44,6 +44,9 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
         await call('Emulation.setEmulatedMedia', {media:''});
       }
     }
+    assert.ok(await evaluate('[...document.querySelectorAll(".papers text")].every(node => getComputedStyle(node).fontFamily.startsWith("Aptos"))'));
+    const hasAptos = await evaluate('byId("fontNote").hidden');
+    console.log('Aptos available:', hasAptos);
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
     const colors = ['#00667d', '#81c342', '#fdb414'];
     assert.deepEqual(await evaluate('Array.from(byId("scheme").options, option => option.value)'), colors);
@@ -53,13 +56,18 @@ const { createBrowserCheck, launchBrowser } = require('./lib/browser-check.cjs')
       assert.ok(await evaluate('[...document.querySelectorAll(".papers text")].every(node => getComputedStyle(node).fill === "rgb(23, 61, 80)")'));
       if (!dated) await evaluate("range.click(); start.value=''; render()");
       const {data} = await call('Page.printToPDF',{preferCSSPageSize:true});
-      const loading = pdfjs.getDocument({data:new Uint8Array(Buffer.from(data,'base64'))});
+      const loading = pdfjs.getDocument({fontExtraProperties:true, data:new Uint8Array(Buffer.from(data,'base64'))});
       const pdf = await loading.promise;
       assert.equal(pdf.numPages,2);
       for (const number of [1,2]) {
         const page = await pdf.getPage(number);
         assert.deepEqual(page.view,[0,0,612,792]);
         const ops = await page.getOperatorList();
+        if (hasAptos) {
+          const fonts = ops.argsArray.filter((_, i) => ops.fnArray[i] === pdfjs.OPS.setFont)
+            .map(([id]) => page.commonObjs.get(id).name);
+          assert.ok(fonts.length && fonts.every(name => /Aptos/i.test(name)), JSON.stringify(fonts));
+        }
         const strokes = ops.argsArray.filter((_, i) => ops.fnArray[i] === pdfjs.OPS.setStrokeRGBColor);
         assert.ok(strokes.some(args => args[0] === color), JSON.stringify(strokes));
         const fills = ops.argsArray.filter((_, i) => ops.fnArray[i] === pdfjs.OPS.setFillRGBColor);
