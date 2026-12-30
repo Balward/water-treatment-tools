@@ -285,17 +285,32 @@ const {launchBrowser,removeTemporaryDirectory}=require('./lib/browser-check.cjs'
     mobileStep.photos=Array.from({length:3},(_,i)=>({id:crypto.randomUUID(),data:saved.groups[0].steps[0].photos[0].data,caption:'Equipment photo '+(i+1)+' with a descriptive caption.'}));
     mobileStep.tables=[{id:crypto.randomUUID(),caption:'Operating Limits',headers:['Parameter','Reading'],rows:[['Pressure','45 psi']]}];mobileDoc.groups[0].steps=[mobileStep];
     assert.equal((await fetch(base+'/api/sops/'+mobileDoc.id,{method:'PUT',headers:{'Content-Type':'application/json',Origin:base},body:JSON.stringify(mobileDoc)})).status,200);
+    await call('Page.navigate',{url:base+'/sop-creator/editor.html?sop='+mobileDoc.id});
+    await until('document.querySelectorAll(".photo-editor").length===3');
+    for(let count of [1,2]){
+      await evaluate(`(async()=>{const blob=await (await fetch(document.querySelector('.photo-editor img').src)).blob(),dt=new DataTransfer(),upload=document.querySelector('[data-equipment-upload]');
+        dt.items.add(new File([blob],'kit.jpg',{type:blob.type}));upload.files=dt.files;upload.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+      await until('document.querySelectorAll("#equipment-photos figure").length==='+count);
+    }
+    await input('#equipment-photos [data-caption]','Test kit');
+    await input('#equipment-photos [data-photo-size]','125');
+    await evaluate('document.querySelector("#equipment-photos [data-action=photo-down]").click();document.querySelector("#equipment-photos [data-action=photo-remove]").click()');
+    await until('document.querySelectorAll("#equipment-photos figure").length===1');
+    await evaluate('document.querySelector("[data-preview-section=equipment] figure").click()');
+    assert.equal(await evaluate('document.activeElement.value'),'Test kit');
+    await evaluate('document.getElementById("save-button").click()');await until('document.getElementById("save-status").textContent==="Saved"');
     await call('Page.navigate',{url:base+'/sop-creator/preview.html?sop='+mobileDoc.id});
-    await until('document.querySelectorAll(".document-photos img").length===3&&Array.from(document.images).every(im=>im.complete&&im.naturalWidth>0)');
+    await until('document.querySelectorAll(".document-photos img").length===4&&Array.from(document.images).every(im=>im.complete&&im.naturalWidth>0)');
     for(const width of [320,360,390,430,600,768,1024]){
       await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
       assert.ok(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'),'Saved SOP has no horizontal scrolling at '+width);
       assert.ok(await evaluate('Array.from(document.querySelectorAll(".document-photo-row, .document-photos img")).every(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=document.documentElement.clientWidth+1})'),'All photo rows and images fit at '+width);
     }
     await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
-    assert.ok(await evaluate('(()=>{const images=Array.from(document.querySelectorAll(".document-photos img")).map(im=>im.getBoundingClientRect());return Math.abs(images[0].top-images[1].top)<1&&images[2].top>images[1].bottom})()'),'Photos stay paired and the third photo flows beneath');
+    assert.ok(await evaluate('(()=>{const images=Array.from(document.querySelectorAll(".document-step .document-photos img")).map(im=>im.getBoundingClientRect());return Math.abs(images[0].top-images[1].top)<1&&images[2].top>images[1].bottom})()'),'Photos stay paired and the third photo flows beneath');
     await call('Emulation.setEmulatedMedia',{media:'print'});
-    assert.equal(await evaluate('document.querySelector(".document-photos img").getBoundingClientRect().height'),180,'Mobile screen sizing does not alter printed photo height');
+    assert.equal(await evaluate('document.querySelector("[data-preview-section=equipment] img").getBoundingClientRect().height'),225,'Equipment size survives saving and printing');
+    assert.equal(await evaluate('document.querySelector(".document-step .document-photos img").getBoundingClientRect().height'),180,'Mobile screen sizing does not alter printed photo height');
     const mobilePdf=await call('Page.printToPDF',{printBackground:true,preferCSSPageSize:true});assert.ok(Buffer.from(mobilePdf.data,'base64').length>5000);
     await call('Emulation.setEmulatedMedia',{media:''});await call('Page.navigate',{url:base+'/sop-creator/library.html'});
     await until('!!document.querySelector("[data-delete]")');

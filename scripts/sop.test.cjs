@@ -116,15 +116,29 @@ test('SOP API persists drafts and photos, protects concurrent saves per document
   const server=app().listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));const base='http://127.0.0.1:'+server.address().port;
   t.after(async()=>{await new Promise(resolve=>server.close(resolve));await fs.rm(directory,{recursive:true,force:true});});
   const put=(doc,origin=base)=>fetch(base+'/api/sops/'+doc.id,{method:'PUT',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify(doc)});
-  const draft=model.blank();draft.title='Pump Inspection';draft.groups[0].steps.push(model.step());
+  const draft=model.blank();draft.equipmentPhotos=[{id:crypto.randomUUID(),caption:'Kit',data:'data:image/png;base64,aGVsbG8='}];draft.title='Pump Inspection';draft.groups[0].steps.push(model.step());
   assert.equal((await put(draft,'https://elsewhere.example')).status,403);
   const created=await put(draft);assert.equal(created.status,200);const first=await created.json();assert.equal(first.revision,1);
   assert.equal((await put(draft)).status,409);
   const another=model.blank();another.title='Second SOP';assert.equal((await put(another)).status,200,'Another SOP saves independently');
+  assert.equal((await put({...first,equipmentPhotos:undefined})).status,409);
   first.purpose='Routine inspection';const responses=await Promise.all([put(first),put(first)]);assert.deepEqual(responses.map(r=>r.status).sort(),[200,409]);
   const latest=await(await fetch(base+'/api/sops/'+first.id)).json();assert.equal(latest.revision,2);assert.equal(latest.purpose,'Routine inspection');
   const backup=JSON.parse(await fs.readFile(path.join(directory,'history',first.id+'-1.json'),'utf8'));assert.equal(backup.purpose,'');
   const library=await(await fetch(base+'/api/sops')).json();assert.equal(library.length,2);assert.equal(library[0].groups,undefined,'Library listing omits photo and document bodies');
   const restarted=app().listen(0,'127.0.0.1');await new Promise(resolve=>restarted.once('listening',resolve));try{const saved=await(await fetch('http://127.0.0.1:'+restarted.address().port+'/api/sops/'+first.id)).json();assert.equal(saved.purpose,'Routine inspection');}finally{await new Promise(resolve=>restarted.close(resolve));}
   await fs.writeFile(path.join(directory,first.id+'.json'),'broken');assert.equal((await put(latest)).status,500);assert.equal(await fs.readFile(path.join(directory,first.id+'.json'),'utf8'),'broken','Unreadable storage is never replaced');
+});
+
+test('Equipment photos share photo validation and appear without equipment text',()=>{
+  const doc=model.blank(),photo={id:crypto.randomUUID(),caption:'Safety kit',data:'data:image/png;base64,aGVsbG8='};
+  delete doc.equipmentPhotos;
+  assert.deepEqual(model.validate(doc).equipmentPhotos,[]);
+  doc.equipmentPhotos=[photo];
+  assert.deepEqual(model.validate(doc),doc);
+  assert.match(require('../apps/sop-creator/document').render(doc),/data-preview-section="equipment".*<figcaption>Safety kit<\/figcaption>/);
+  assert.throws(()=>model.validate({...doc,equipmentPhotos:[{...photo,data:'file:///test'}]}),/Photos/);
+  assert.throws(()=>model.validate({...doc,equipmentPhotos:Array(9).fill(photo)}),/8 equipment/);
+  doc.groups[0].steps.push({...model.step(),photos:[photo]});
+  assert.throws(()=>model.validate(doc),/Duplicate/);
 });

@@ -14,7 +14,7 @@
   ];
   const tags=tagGroups.flatMap(group=>group.tags);
   const id=()=>globalThis.crypto.randomUUID();
-  function blank(){return {id:id(),revision:0,title:'',team:'Water Treatment',tags:[],effectiveDate:'',preparedBy:'',approvedBy:'',purpose:'',background:'',notes:'',safety:'',security:'',equipment:'',revisionHistory:[],groups:[{id:id(),title:'',steps:[]}]};}
+  function blank(){return {id:id(),revision:0,title:'',team:'Water Treatment',tags:[],effectiveDate:'',preparedBy:'',approvedBy:'',purpose:'',background:'',notes:'',safety:'',security:'',equipment:'',equipmentPhotos:[],revisionHistory:[],groups:[{id:id(),title:'',steps:[]}]};}
   const validDate=date=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+'T12:00:00Z'))&&new Date(date+'T12:00:00Z').toISOString().slice(0,10)===date;
   const latestDate=dates=>dates.filter(validDate).sort().at(-1)||'';
   function revisedDate(doc){return latestDate((doc.revisionHistory||[]).filter(row=>row.type!=='review').map(row=>row.date));}
@@ -48,6 +48,17 @@
     if(result.effectiveDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(result.effectiveDate)||!Number.isFinite(Date.parse(result.effectiveDate+'T12:00:00Z'))||new Date(result.effectiveDate+'T12:00:00Z').toISOString().slice(0,10)!==result.effectiveDate))fail('Choose a valid effective date.');
     let photoBytes=0,stepCount=0;const ids=new Set([result.id]);
     const unique=value=>{key(value);if(ids.has(value))fail('Duplicate step or photo identifier.');ids.add(value);return value;};
+    function validatePhoto(photo){
+      if(!photo||typeof photo!=='object')fail('Invalid photo.');
+      const data=text(photo.data,3000000);photoBytes+=data.length;
+      if(!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(data))fail('Photos must be PNG, JPEG, or WebP images.');
+      if(photoBytes>12000000)fail('Photos are too large for one SOP. Use fewer or smaller photos.');
+      if(photo.scale!==undefined&&(!Number.isInteger(photo.scale)||photo.scale<25||photo.scale>200))fail('Photo size must be between 25% and 200%.');
+      return {id:unique(photo.id),data,caption:text(photo.caption,1000),...(photo.scale===undefined?{}:{scale:photo.scale})};
+    }
+    const equipmentPhotos=input.equipmentPhotos===undefined?[]:input.equipmentPhotos;
+    if(!Array.isArray(equipmentPhotos)||equipmentPhotos.length>8)fail('Use up to 8 equipment photos.');
+    result.equipmentPhotos=equipmentPhotos.map(validatePhoto);
     const revisions=input.revisionHistory===undefined?[]:input.revisionHistory;
     if(!Array.isArray(revisions)||revisions.length>100)fail('Use up to 100 revision entries per SOP.');
     result.revisionHistory=revisions.map(row=>{
@@ -77,13 +88,7 @@
             return row.map(value=>text(value,2000));
           })};
         });
-        return {id:unique(item.id),instruction,tables:validatedTables,substeps:item.substeps.map(sub=>({id:unique(sub.id),text:text(sub.text)})),photos:item.photos.map(photo=>{
-          const data=text(photo.data,3000000);photoBytes+=data.length;
-          if(!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(data))fail('Photos must be PNG, JPEG, or WebP images.');
-          if(photoBytes>12000000)fail('Photos are too large for one SOP. Use fewer or smaller photos.');
-          if(photo.scale!==undefined&&(!Number.isInteger(photo.scale)||photo.scale<25||photo.scale>200))fail('Photo size must be between 25% and 200%.');
-          return {id:unique(photo.id),data,caption:text(photo.caption,1000),...(photo.scale===undefined?{}:{scale:photo.scale})};
-        })};
+        return {id:unique(item.id),instruction,tables:validatedTables,substeps:item.substeps.map(sub=>({id:unique(sub.id),text:text(sub.text)})),photos:item.photos.map(validatePhoto)};
       })};
     });
     return result;

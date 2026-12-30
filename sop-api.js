@@ -30,6 +30,8 @@ module.exports=function registerSOP(app,{directory=process.env.SOP_DATA_DIR||pat
           catch(error){if(error.code!=='ENOENT')throw error;}
         }
         if(doc.revision!==(previous?.revision||0))return res.status(409).json({error:'This SOP was updated in another window. Your draft is still here. Download a backup before reopening the saved version.'});
+        if(previous?.equipmentPhotos?.length && req.body.equipmentPhotos===undefined)
+          return res.status(409).json({error:'Reload the SOP editor before saving to preserve equipment photos.'});
         const next={...doc,revision:doc.revision+1,updatedAt:new Date().toISOString()};
         await fs.mkdir(directory,{recursive:true});
         if(previous){await fs.mkdir(path.join(directory,'history'),{recursive:true});await fs.writeFile(path.join(directory,'history',doc.id+'-'+previous.revision+'.json'),JSON.stringify(previous));}

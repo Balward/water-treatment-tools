@@ -17,6 +17,9 @@
     }
     for(const section of preview.querySelectorAll('[data-preview-section]')){
       if(section.dataset.previewSection==='revisions')continue;
+      if(section.dataset.previewSection==='equipment'){
+        section.querySelectorAll('.document-photos figure').forEach((item,index)=>link(item,selector('data-caption',doc.equipmentPhotos[index].id)));
+      }
       for(const part of section.querySelectorAll('h2,p,li'))link(part,selector('data-meta',section.dataset.previewSection));
     }
     const headings=[...preview.querySelectorAll('.procedure-section-title')];

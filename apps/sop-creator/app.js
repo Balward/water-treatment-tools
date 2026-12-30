@@ -116,7 +116,7 @@
   function renderEditor(){
     for(const element of document.querySelectorAll('[data-meta]'))element.value=doc[element.dataset.meta];
     $('context-fields').innerHTML=model.sections.map(([key,label])=>field(label,'data-meta="'+key+'"',doc[key],true)).join('');
-    renderTags();renderSteps();renderRevisions();renderPreview();status();
+    renderTags();renderEquipmentPhotos();renderSteps();renderRevisions();renderPreview();status();
   }
   function renderTags(){
     $('tag-options').innerHTML=model.tagGroups.map(group=>'<fieldset><legend>'+escape(group.label)+'</legend><div class="tag-group-options">'+group.tags.map(tag=>'<label class="tag-option"><input type="checkbox" data-sop-tag="'+escape(tag)+'"><span>'+escape(tag)+'</span></label>').join('')+'</div></fieldset>').join('');
@@ -159,9 +159,22 @@
     if(action==='remove'&&!window.confirm('Remove this revision entry?'))return;
     move(doc.revisionHistory,button.dataset.id,action);changed();renderRevisions();
   });
+  function editPhotos(photos,label){
+    return '<div class="photos">'+photos.map((photo,i)=>'<figure class="photo-editor"><img src="'+photo.data+'" alt="'+label+' photo '+(i+1)+'">'+field('Photo Caption','data-caption="'+photo.id+'"',photo.caption)+'<label class="photo-size" for="photo-size-'+photo.id+'"><span>Photo Size</span><input type="range" id="photo-size-'+photo.id+'" data-photo-size="'+photo.id+'" min="25" max="200" step="5" value="'+(photo.scale??100)+'" aria-valuetext="'+(photo.scale??100)+' percent"><output for="photo-size-'+photo.id+'">'+(photo.scale??100)+'%</output></label>'+controls('photo',photo.id,i,photos.length)+'</figure>').join('')+'</div>';
+  }
+  function renderEquipmentPhotos(){
+    $('equipment-photos').innerHTML=editPhotos(doc.equipmentPhotos,'Equipment')+
+      '<div class="step-actions"><label class="photo-upload">+ Add Equipment Photo<input type="file" data-equipment-upload accept="image/png,image/jpeg,image/webp" aria-label="Add Equipment Photo"></label></div>';
+  }
+  $('equipment-photos').addEventListener('click',event=>{
+    const button=event.target.closest('[data-action]');if(!button)return;
+    const direction=button.dataset.action.slice('photo-'.length);
+    if(direction==='remove'&&!window.confirm('Remove this photo from the SOP?'))return;
+    move(doc.equipmentPhotos,button.dataset.id,direction);changed();renderEquipmentPhotos();
+  });
   function renderSteps(){
     let number=0;
-    $('procedure-groups').innerHTML=doc.groups.map((group,gi)=>'<section class="procedure-group" data-group="'+group.id+'"><div class="group-heading"><strong>Section '+(gi+1)+'</strong>'+controls('section',group.id,gi,doc.groups.length)+'</div>'+field('Section Heading (Optional)','data-group-title="'+group.id+'"',group.title)+'<div class="steps">'+group.steps.map((step,si)=>'<article class="step-editor" data-step="'+step.id+'"><div class="step-heading"><h3>Step '+(++number)+'</h3>'+controls('step',step.id,si,group.steps.length)+'</div>'+field('Instructions','data-step-instruction="'+step.id+'"',step.instruction,true)+'<div class="substeps">'+step.substeps.map((sub,i)=>'<div class="substep-editor">'+field('Substep '+String.fromCharCode(97+i),'data-substep="'+sub.id+'"',sub.text,true)+controls('substep',sub.id,i,step.substeps.length)+'</div>').join('')+'</div>'+editTables(step.tables)+'<div class="photos">'+step.photos.map((photo,i)=>'<figure class="photo-editor"><img src="'+photo.data+'" alt="Step photo '+(i+1)+'">'+field('Photo Caption','data-caption="'+photo.id+'"',photo.caption)+'<label class="photo-size" for="photo-size-'+photo.id+'"><span>Photo Size</span><input type="range" id="photo-size-'+photo.id+'" data-photo-size="'+photo.id+'" min="25" max="200" step="5" value="'+(photo.scale??100)+'" aria-valuetext="'+(photo.scale??100)+' percent"><output for="photo-size-'+photo.id+'">'+(photo.scale??100)+'%</output></label>'+controls('photo',photo.id,i,step.photos.length)+'</figure>').join('')+'</div><div class="step-actions"><button type="button" data-action="add-substep" data-id="'+step.id+'">+ Add Substep</button><button type="button" data-action="add-table" data-id="'+step.id+'">+ Add Table</button><label class="photo-upload">+ Add Photo<input type="file" data-photo="'+step.id+'" accept="image/png,image/jpeg,image/webp" aria-label="Add Photo To Step '+number+'"></label></div></article>').join('')+'</div><button class="add-step" type="button" data-action="add-step" data-id="'+group.id+'">+ Add Step</button></section>').join('');
+    $('procedure-groups').innerHTML=doc.groups.map((group,gi)=>'<section class="procedure-group" data-group="'+group.id+'"><div class="group-heading"><strong>Section '+(gi+1)+'</strong>'+controls('section',group.id,gi,doc.groups.length)+'</div>'+field('Section Heading (Optional)','data-group-title="'+group.id+'"',group.title)+'<div class="steps">'+group.steps.map((step,si)=>'<article class="step-editor" data-step="'+step.id+'"><div class="step-heading"><h3>Step '+(++number)+'</h3>'+controls('step',step.id,si,group.steps.length)+'</div>'+field('Instructions','data-step-instruction="'+step.id+'"',step.instruction,true)+'<div class="substeps">'+step.substeps.map((sub,i)=>'<div class="substep-editor">'+field('Substep '+String.fromCharCode(97+i),'data-substep="'+sub.id+'"',sub.text,true)+controls('substep',sub.id,i,step.substeps.length)+'</div>').join('')+'</div>'+editTables(step.tables)+''+editPhotos(step.photos,'Step')+'<div class="step-actions"><button type="button" data-action="add-substep" data-id="'+step.id+'">+ Add Substep</button><button type="button" data-action="add-table" data-id="'+step.id+'">+ Add Table</button><label class="photo-upload">+ Add Photo<input type="file" data-photo="'+step.id+'" accept="image/png,image/jpeg,image/webp" aria-label="Add Photo To Step '+number+'"></label></div></article>').join('')+'</div><button class="add-step" type="button" data-action="add-step" data-id="'+group.id+'">+ Add Step</button></section>').join('');
     for(const input of $('procedure-groups').querySelectorAll('[data-step-instruction],[data-substep]')){
       input.rows=1;input.placeholder=input.dataset.stepInstruction?'Type step instructions...':'Type substep instructions...';input.setAttribute('aria-describedby','procedure-shortcuts');sizeWritingField(input);
     }
@@ -181,6 +194,7 @@
     $('sop-document').innerHTML=SOPDocument.render(doc);
     SOPPreviewEditor.bind(doc);
   }
+  const allPhotos=()=>doc.equipmentPhotos.concat(allSteps().flatMap(s=>s.photos));
   const allSteps=()=>doc.groups.flatMap(group=>group.steps);
   const allTables=()=>allSteps().flatMap(step=>step.tables);
   $('editor').addEventListener('focusin',event=>{
@@ -205,9 +219,9 @@
     else if(d.groupTitle)doc.groups.find(g=>g.id===d.groupTitle).title=input.value;
     else if(d.stepInstruction)allSteps().find(s=>s.id===d.stepInstruction).instruction=input.value;
     else if(d.substep)allSteps().flatMap(s=>s.substeps).find(s=>s.id===d.substep).text=input.value;
-    else if(d.caption)allSteps().flatMap(s=>s.photos).find(p=>p.id===d.caption).caption=input.value;
+    else if(d.caption)allPhotos().find(p=>p.id===d.caption).caption=input.value;
     else if(d.photoSize){
-      const photo=allSteps().flatMap(s=>s.photos).find(p=>p.id===d.photoSize);photo.scale=Number(input.value);
+      const photo=allPhotos().find(p=>p.id===d.photoSize);photo.scale=Number(input.value);
       input.closest('.photo-size').querySelector('output').value=photo.scale+'%';
       input.setAttribute('aria-valuetext',photo.scale+' percent');
     }
@@ -320,18 +334,20 @@
     const group={id:crypto.randomUUID(),title:'',steps:[]};doc.groups.push(group);changed();renderSteps();document.querySelector('[data-group-title="'+group.id+'"]').focus();
   };
   $('editor').addEventListener('change',async event=>{
-    const input=event.target;if(!input.dataset.photo||!input.files[0])return;
-    const step=allSteps().find(s=>s.id===input.dataset.photo),file=input.files[0],documentId=doc.id;
+    const input=event.target,equipment=input.hasAttribute('data-equipment-upload');
+    if((!equipment&&!input.dataset.photo)||!input.files[0])return;
+    const photosFor=value=>equipment?value.equipmentPhotos:value.groups.flatMap(g=>g.steps).find(s=>s.id===input.dataset.photo)?.photos;
+    const photos=photosFor(doc),file=input.files[0];
     try{
-      if(step.photos.length>=8)throw Error('Use up to 8 photos per step.');
+      if(photos.length>=8)throw Error(equipment?'Use up to 8 equipment photos.':'Use up to 8 photos per step.');
       if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20000000)throw Error('Choose a PNG, JPEG, or WebP photo under 20 MB.');
       const bitmap=await createImageBitmap(file);
       const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
       const context=canvas.getContext('2d');context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
-      if(doc.id!==documentId||!allSteps().includes(step))return;
+      if(photosFor(doc)!==photos)return;
       const photo={id:crypto.randomUUID(),data:canvas.toDataURL('image/jpeg',.9),caption:''};
-      const candidate=structuredClone(doc);candidate.groups.flatMap(g=>g.steps).find(s=>s.id===step.id).photos.push(photo);model.validate(candidate);
-      step.photos.push(photo);changed();renderSteps();document.querySelector('[data-caption="'+photo.id+'"]').focus();
+      const candidate=structuredClone(doc);photosFor(candidate).push(photo);model.validate(candidate);
+      photos.push(photo);changed();if(equipment)renderEquipmentPhotos();else renderSteps();document.querySelector('[data-caption="'+photo.id+'"]').focus();
     }catch(error){message(error.message,true);}finally{input.value='';}
   });
   $('save-button').onclick=save;

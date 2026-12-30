@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="styles.css?v=20261109-newsetup1">
   <script src="../../shared/operations/navigation.js?v=20261222-menu" defer></script>
   <script src="writing-guide.js?v=20261230" defer></script>
-  <script src="model.js?v=20261109-newsetup1" defer></script><script src="document.js?v=20261109-photosize1" defer></script><script src="preview-edit.js?v=20261107-ownership1" defer></script><script src="app.js?v=20261230" defer></script>
+  <script src="model.js?v=equipment1" defer></script><script src="document.js?v=equipment1" defer></script><script src="preview-edit.js?v=equipment1" defer></script><script src="app.js?v=equipment1" defer></script>
   <link rel="stylesheet" href="page-shell.css?v=20261107-consistency1">
 </head>
 <body data-ops-app="sops" class="sop-page">
@@ -38,7 +38,7 @@
           </div>
         </section>
         <section class="editor-panel"><div class="panel-heading"><h2>SOP Tags</h2><span id="tag-count"></span></div><div id="selected-sop-tags" class="sop-tags"></div><details class="tag-picker"><summary>Choose Tags</summary><label>Find A Tag<input id="tag-search" type="search" placeholder="e.g. pH, calibration, filtration"></label><div id="tag-options"></div><p id="tag-empty" hidden>No matching tags.</p></details></section>
-        <section class="editor-panel"><h2>Context &amp; Preparation</h2><p class="help">Empty sections are omitted from the finished document. Enter one note or equipment item per line.</p><div id="context-fields"></div></section>
+        <section class="editor-panel"><h2>Context &amp; Preparation</h2><p class="help">Empty sections are omitted from the finished document. Enter one note or equipment item per line.</p><div id="context-fields"></div><div id="equipment-photos" role="group" aria-label="Equipment Photos"></div></section>
         <section class="editor-panel procedure-editor"><div class="panel-heading"><h2>Procedure</h2><button id="add-section" type="button">+ Add Section</button></div><p class="help" id="procedure-shortcuts"><kbd>Enter</kbd> Next item · <kbd>Shift+Enter</kbd> New line · <kbd>Ctrl/⌘+Enter</kbd> Jump to next step. At the start of a step, <kbd>Tab</kbd> indents a plain step beneath the previous one; <kbd>Shift+Tab</kbd> outdents a substep. <kbd>Alt+↑/↓</kbd> moves between entries.</p><div id="procedure-groups"></div></section>
         <section class="editor-panel" aria-labelledby="revisions-title"><div class="panel-heading"><h2 id="revisions-title">Revision History</h2><button id="add-revision" type="button">+ Add History Entry</button></div><p class="help">Choose Creation for the original SOP, Revision when it changes, or Review - No Changes to record a completed review. Enter the date and reviewer, then Save SOP. Both count toward the annual review reminder.</p><div id="revision-entries"></div></section>
       </section>
