@@ -775,22 +775,72 @@ document.addEventListener('focusout', scheduleKeyboardLayout);
 window.addEventListener('resize', scheduleKeyboardLayout);
 window.visualViewport?.addEventListener('resize', scheduleKeyboardLayout);
 window.visualViewport?.addEventListener('scroll', scheduleKeyboardLayout);
+let matchingDrafts = [], chemicalStartState;
+function openNewInventory() {
+  const worksheet = catalog.worksheets.find(w => w.id === selectedWorksheet), items = worksheet?catalog.items.filter(i => i.sourceSheet === worksheet.sourceSheet):[];
+  $('new-worksheet-title').textContent = selectedWorksheet==='chemical'?'Chemical Inventory':worksheet.name; $('new-worksheet-copy').textContent = selectedWorksheet==='chemical'?'Choose a date and enter your name to begin recording chemical readings.':`${items.length} supplies to count. Choose a date and enter your name to begin.`;
+  const date = new Date(); date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  $('inventory-date').value = date.toISOString().slice(0,10); $('operator-name').value = run?.operator || ''; $('form-error').textContent = ''; $('new-dialog').showModal();
+}
 $('worksheets').addEventListener('click', async event => {
-  const button = event.target.closest('[data-worksheet],.chemical-worksheet'); if (!button) return;
-  event.preventDefault(); if (navigating) return;
+  const button = event.target.closest('[data-worksheet],.chemical-worksheet');
+  if (!button) return;
+  event.preventDefault();
+  if (navigating) return;
+  navigating = true;
+  selectedWorksheet = button.classList.contains('chemical-worksheet') ? 'chemical' : button.dataset.worksheet;
+  const chemical = selectedWorksheet === 'chemical';
   try {
-    await flush(); catalog = await api('/api/catalog'); await history(); renderHome(); selectedWorksheet = button.classList.contains('chemical-worksheet')?'chemical':button.dataset.worksheet;
-    if(selectedWorksheet==='chemical'){
-      const chemicals=await api('/api/chemicals'),unfinished=chemicals.records.find(record=>record.status==='draft');
-      if(unfinished){window.location.assign('./chemical-inventory.html?date='+encodeURIComponent(unfinished.date));return;}
-    }
-    const unfinished=records.find(record=>record.worksheet===selectedWorksheet&&record.status==='draft');
-    if(unfinished){run=await api('/api/inventories/'+unfinished.id);resetEdits();locationName=run.items.find(item=>run.counts[item.id]===undefined)?.location||run.items[0].location;$('save-status').textContent='All changes saved';notifySuccess('Resumed your unfinished inventory.');showMode('editor');return;}
-    const worksheet = catalog.worksheets.find(w => w.id === selectedWorksheet), items = worksheet?catalog.items.filter(i => i.sourceSheet === worksheet.sourceSheet):[];
-    $('new-worksheet-title').textContent = selectedWorksheet==='chemical'?'Chemical Inventory':worksheet.name; $('new-worksheet-copy').textContent = selectedWorksheet==='chemical'?'Choose a date and enter your name to begin recording chemical readings.':`${items.length} supplies to count. Choose a date and enter your name to begin.`;
-    const date = new Date(); date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-    $('inventory-date').value = date.toISOString().slice(0,10); $('operator-name').value = run?.operator || ''; $('form-error').textContent = ''; $('new-dialog').showModal();
+    await flush();
+    const [latest, inventory] = await Promise.all([api('/api/catalog'),api(chemical ? '/api/chemicals' : '/api/inventories')]);
+    if (mode !== 'home') return;
+    catalog = latest;
+    chemicalStartState = chemical ? inventory : null;
+    matchingDrafts = (chemical ? inventory.records : inventory.filter(record => record.worksheet === selectedWorksheet))
+      .filter(record => record.status === 'draft');
+    if (!matchingDrafts.length) return openNewInventory();
+    const name = chemical ? 'Chemical Inventory' : worksheetName(selectedWorksheet);
+    const labels = matchingDrafts.map(record => prettyDate(record.date) + ' · ' + record.operator + ' · ' + record.counted + ' of ' + record.total + ' counted');
+    $('draft-info').textContent = name + (labels.length === 1 ? ' · ' + labels[0] : '');
+    $('draft-select').hidden = labels.length === 1;
+    $('draft-list').replaceChildren(...labels.map((label,index) => new Option(label,String(index))));
+    $('draft-error').textContent = '';
+    $('draft-choice').showModal();
   } catch (error) { notify(error.message); }
+  finally { navigating = false; }
+});
+$('cancel-draft').addEventListener('click', () => $('draft-choice').close());
+$('fresh-draft').addEventListener('click', () => {
+  $('draft-choice').close();
+  openNewInventory();
+});
+$('resume-draft').addEventListener('click', async () => {
+  const draft = matchingDrafts[$('draft-list').selectedIndex];
+  if (selectedWorksheet === 'chemical') {
+    window.location.assign('./chemical-inventory.html?date=' + encodeURIComponent(draft.date));
+    return;
+  }
+  if (navigating) return;
+  navigating = true;
+  $('draft-choice').inert = true;
+  try {
+    const saved = await api('/api/inventories/' + draft.id);
+    if (!$('draft-choice').open) return;
+    if (saved.status !== 'draft') throw new Error('This inventory has been completed. Open History to view it.');
+    run = saved;
+    editingCompleted = false;
+    resetEdits();
+    locationName = run.items.find(item => run.counts[item.id] === undefined)?.location || run.items[0].location;
+    $('save-status').textContent = 'Draft resumed';
+    $('draft-choice').close();
+    notify();
+    showMode('editor');
+  } catch (error) { $('draft-error').textContent = error.message; }
+  finally {
+    navigating = false;
+    $('draft-choice').inert = false;
+    if (mode === 'editor') render();
+  }
 });
 $('cancel-new').addEventListener('click', () => $('new-dialog').close());
 $('new-form').addEventListener('submit', async event => {
@@ -799,15 +849,17 @@ $('new-form').addEventListener('submit', async event => {
   try {
     await flush();
     if(selectedWorksheet==='chemical'){
-      const chemicals=await api('/api/chemicals'),unfinished=chemicals.records.find(record=>record.status==='draft');
-      const date=unfinished?.date||$('inventory-date').value;
-      if(!unfinished){
-        if(chemicals.records.some(record=>record.date===date))throw new Error('A chemical inventory already exists for this date. Choose a different date, or open the saved inventory from History.');
-        await api('/api/chemicals/records/'+encodeURIComponent(date),{method:'PUT',body:JSON.stringify({revision:chemicals.revision,operator:$('operator-name').value,readings:{},notes:'',status:'draft'})});
+      const date = $('inventory-date').value;
+      if (chemicalStartState.records.some(record => record.date === date)) {
+        throw new Error('A chemical inventory already exists for this date. Choose another date or open it from History.');
       }
+      await api('/api/chemicals/records/' + encodeURIComponent(date), {
+        method:'PUT',body:JSON.stringify({revision:chemicalStartState.revision,startNew:true,operator:$('operator-name').value,readings:{},notes:'',status:'draft'})
+      });
       window.location.assign('./chemical-inventory.html?date='+encodeURIComponent(date));return;
     }
-    run = await api('/api/inventories', { method:'POST', body:JSON.stringify({ worksheet:selectedWorksheet, date:$('inventory-date').value, operator:$('operator-name').value }) });
+    run = await api('/api/inventories', { method:'POST', body:JSON.stringify({ worksheet:selectedWorksheet, knownDraftIds:matchingDrafts.map(draft => draft.id), date:$('inventory-date').value, operator:$('operator-name').value }) });
+    editingCompleted = false;
     resetEdits(); locationName = run.items.find(item=>run.counts[item.id]===undefined)?.location||run.items[0].location; $('new-dialog').close(); $('save-status').textContent = run.resumed?'Draft resumed':'Draft saved'; notify(); showMode('editor'); if(run.resumed)notifySuccess('Resumed the existing unfinished inventory.');history().catch(error => notify(error.message));
   } catch (error) { $('form-error').textContent = error.message; }
   finally { navigating = false; $('start-count').disabled = false; render(); }

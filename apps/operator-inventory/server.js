@@ -168,7 +168,9 @@ function createApp({ dataDir = process.env.DATA_DIR || path.join(__dirname, 'dat
             return json(200,chemicalState());
           }
           const unfinished=current.records.find(r=>r.status==='draft'&&r.date!==date);
-          if(unfinished&&(!previous||(previous.status||'complete')!=='complete'))return json(409,{error:'Resume or delete the unfinished chemical inventory from '+unfinished.date+' before starting another.',resumeDate:unfinished.date});
+          if (unfinished && !previous && body.startNew !== true) {
+            return json(409,{error:'Choose whether to continue the unfinished inventory or start a new one.',resumeDate:unfinished.date});
+          }
           metadata({...body,date});
           const numericMap=(input,keys)=>{
             if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!keys.includes(k)))fail(400,'Invalid chemical readings.');
@@ -385,8 +387,16 @@ function createApp({ dataDir = process.env.DATA_DIR || path.join(__dirname, 'dat
         const body = await bodyOf(req); metadata(body);
         const worksheet = worksheets.find(w => w.id === body.worksheet);
         if (!worksheet) fail(400, 'Choose Operating Supplies, Janitorial Supplies, or Dewatering Supplies.');
-        const unfinished=state.inventories.filter(record=>record.worksheet===worksheet.id&&record.status==='draft').sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0];
-        if(unfinished)return json(200,{...unfinished,resumed:true});
+        const drafts = state.inventories.filter(record => record.worksheet === worksheet.id && record.status === 'draft')
+          .sort((a,b) => b.updatedAt.localeCompare(a.updatedAt));
+        if (Array.isArray(body.knownDraftIds)) {
+          const known = new Set(body.knownDraftIds);
+          if (known.size !== drafts.length || drafts.some(draft => !known.has(draft.id))) {
+            fail(409,'The unfinished inventories changed. Cancel and select the inventory again.');
+          }
+        } else if (drafts.length) {
+          return json(200,{...drafts[0],resumed:true});
+        }
         const items = structuredClone(currentCatalog().items.filter(i => i.sourceSheet === worksheet.sourceSheet));
         if (!items.length) fail(400,'This worksheet has no items. Add items before starting inventory.');
         const previous = state.inventories.filter(r => r.worksheet === worksheet.id && r.status === 'complete').sort((a,b) => b.date.localeCompare(a.date) || (b.completedAt || b.updatedAt).localeCompare(a.completedAt || a.updatedAt))[0];

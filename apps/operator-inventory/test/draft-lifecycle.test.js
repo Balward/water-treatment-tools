@@ -73,3 +73,27 @@ test('the latest legacy partial chemical inventory reopens once without changing
   assert.equal(result.revision,5);assert.equal(result.records[0].status,'draft');assert.equal(result.records[0].readings.naohEast,8);assert.equal(result.records[1].status,'complete');assert.equal(result.records[1].notes,'Older snapshot');
   await restart();result=(await request('/api/chemicals')).data;assert.equal(result.revision,5);assert.equal(result.records.filter(record=>record.status==='draft').length,1,'Migration runs once');
 });
+
+test('explicit new starts preserve prior drafts and reject stale start requests', async t => {
+  const {request,restart} = await harness(t);
+  const body = {worksheet:'operating',date:'2026-12-01',operator:'First'};
+  const first = (await request('/api/inventories','POST',body)).data;
+  const item = first.items[0].id;
+  await request('/api/inventories/'+first.id,'PATCH',{revision:0,counts:{[item]:7}});
+  const fresh = {...body,knownDraftIds:[first.id],operator:'Second'};
+  const second = await request('/api/inventories','POST',fresh);
+  assert.equal(second.status,201);
+  assert.deepEqual(second.data.counts,{});
+  assert.equal((await request('/api/inventories','POST',fresh)).status,409);
+
+  const url = '/api/chemicals/records/';
+  const reading = {operator:'First',status:'draft',notes:'',readings:{salt:2},revision:0};
+  assert.equal((await request(url+'2026-12-01','PUT',reading)).status,200);
+  assert.equal((await request(url+'2026-12-02','PUT',{...reading,revision:1,startNew:true,readings:{}})).status,200);
+  await restart();
+  assert.equal((await request('/api/inventories/'+first.id)).data.counts[item],7);
+  const saved = await request(url+'2026-12-01','PUT',{...reading,revision:2,readings:{salt:3}});
+  assert.equal(saved.status,200);
+  assert.equal(saved.data.records.length,2);
+  assert.equal(saved.data.records.find(record => record.date === '2026-12-01').readings.salt,3);
+});

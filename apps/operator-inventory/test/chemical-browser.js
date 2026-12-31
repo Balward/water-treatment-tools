@@ -36,6 +36,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     for(let i=0;i<100;i++){if(await evaluate('!!document.querySelector("[data-chemical-resume]")'))break;await wait(50);}
     assert.ok(await evaluate('document.querySelector("[data-chemical-resume]").textContent.includes("View")'),'Chemical and supply cards share the View button');
     await evaluate('document.querySelector(".chemical-worksheet").click()');
+    for(let i=0;i<100;i++){if(await evaluate('document.getElementById("draft-choice")?.open'))break;await wait(50);}
+    await evaluate('document.getElementById("resume-draft").click()');
     for(let i=0;i<100;i++){if(await evaluate('document.getElementById("reading-naohEast")?.value==="6"'))break;await wait(50);}
     assert.equal(await evaluate('document.getElementById("reading-naohEast").value'),'6','Category click resumes the existing draft without another setup popup');
     assert.ok(await evaluate('document.getElementById("complete-chemical").disabled'),'A partial inventory cannot be completed');

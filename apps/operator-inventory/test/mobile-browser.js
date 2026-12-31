@@ -117,7 +117,10 @@ async function main() {
     await start('janitorial',18);
     const firstDraftId=await evaluate('run.id');
     await evaluate('document.getElementById("nav-home").click()');await until('!document.getElementById("home-view").hidden');
-    await evaluate('document.querySelector("[data-worksheet=janitorial]").click()');await until('!document.getElementById("workspace").hidden');
+    await evaluate('document.querySelector("[data-worksheet=janitorial]").click()');
+    await until('document.getElementById("draft-choice").open');
+    await evaluate('document.getElementById("resume-draft").click()');
+    await until('!document.getElementById("workspace").hidden && !!document.querySelector("#workspace .count-input:enabled")');
     assert.equal(await evaluate('run.id'),firstDraftId,'Choosing a type with unfinished work resumes the same inventory');
     assert.equal(await evaluate('document.getElementById("new-dialog").open'),false,'Resume does not offer a duplicate inventory form');
     assert.equal(await evaluate('document.querySelectorAll("[data-adjust], [data-use-previous], #arrow-step").length'),0,'Entry controls are keyboard-only');
